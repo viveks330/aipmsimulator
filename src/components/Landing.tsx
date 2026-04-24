@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { Scenario } from "@/lib/scenarios";
-import { RagIcon, EvalsIcon } from "@/components/ScenarioIcons";
+import { Scenario, SCENARIOS } from "@/lib/scenarios";
+import { RagIcon, EvalsIcon, CuratorIcon } from "@/components/ScenarioIcons";
+
+const ICON_MAP = {
+  rag: RagIcon,
+  evals: EvalsIcon,
+  curator: CuratorIcon,
+} as const;
 
 export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void }) {
   return (
@@ -42,21 +48,20 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <ScenarioCard
-            onClick={() => onSelect(scenarioById(1))}
-            icon={<RagIcon className="h-10 w-10 text-foreground/80" />}
-            title="RAG Gone Wrong"
-            description="Your chatbot is giving users wrong answers post-launch. Diagnose the problem and lead the fix."
-            delay={0}
-          />
-          <ScenarioCard
-            onClick={() => onSelect(scenarioById(2))}
-            icon={<EvalsIcon className="h-10 w-10 text-foreground/80" />}
-            title="Evals Under Pressure"
-            description="Two weeks to ship an LLM feature with no evals defined. Build the quality framework before time runs out."
-            delay={120}
-          />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {SCENARIOS.map((s, i) => {
+            const Icon = ICON_MAP[s.iconKey];
+            return (
+              <ScenarioCard
+                key={s.id}
+                onClick={() => onSelect(s)}
+                icon={<Icon className="h-10 w-10 text-foreground/80" />}
+                title={s.title}
+                description={s.shortDescription}
+                delay={i * 120}
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -68,9 +73,6 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
     </div>
   );
 }
-
-import { SCENARIOS } from "@/lib/scenarios";
-const scenarioById = (id: 1 | 2) => SCENARIOS.find(s => s.id === id)!;
 
 function ScenarioCard({
   icon, title, description, onClick, delay,
