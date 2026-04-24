@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Scenario, SCENARIOS } from "@/lib/scenarios";
 import { RagIcon, EvalsIcon, CuratorIcon } from "@/components/ScenarioIcons";
+import TopNav from "@/components/TopNav";
 
 const ICON_MAP = {
   rag: RagIcon,
@@ -15,14 +16,7 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
       <div className="pointer-events-none absolute inset-0 mesh-glow animate-mesh" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[80vh] hero-glow" />
 
-      {/* Top nav */}
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-md bg-gradient-to-br from-primary to-primary-glow shadow-[0_0_24px_hsl(var(--primary)/0.5)]" />
-          <span className="text-sm font-medium tracking-tight text-foreground/90">AI PM Simulator</span>
-        </div>
-        <span className="mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">v1.0 · beta</span>
-      </header>
+      <TopNav />
 
       {/* Hero */}
       <section className="relative z-10 mx-auto max-w-5xl px-6 pt-16 pb-20 text-center md:pt-24 md:pb-28">
@@ -40,7 +34,7 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
       </section>
 
       {/* Scenarios */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
+      <section id="scenarios" className="relative z-10 mx-auto max-w-6xl px-6 pb-24 scroll-mt-24">
         <div className="mb-10 animate-fade-in">
           <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Choose a Scenario</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
