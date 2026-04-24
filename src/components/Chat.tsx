@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { LogOut } from "lucide-react";
 import { Scenario, Character } from "@/lib/scenarios";
 import { toast } from "sonner";
 
@@ -181,8 +182,9 @@ export default function Chat({
         </div>
         <button
           onClick={() => setConfirmEnd(true)}
-          className="rounded-md border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+          className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-foreground/90 transition-colors hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-200"
         >
+          <LogOut size={14} />
           End Scenario
         </button>
       </header>
