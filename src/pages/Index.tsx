@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import Landing from "@/components/Landing";
 import Brief from "@/components/Brief";
 import Chat from "@/components/Chat";
 import FeedbackScreen from "@/components/FeedbackScreen";
-import { Scenario } from "@/lib/scenarios";
+import { Scenario, SCENARIOS } from "@/lib/scenarios";
 
 type Stage = "landing" | "brief" | "chat" | "feedback";
 interface ApiMsg { role: "user" | "assistant"; content: string }
@@ -12,6 +13,26 @@ const Index = () => {
   const [stage, setStage] = useState<Stage>("landing");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [transcript, setTranscript] = useState<ApiMsg[]>([]);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Deep-link: /?scenario=N jumps straight to brief
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const id = params.get("scenario");
+    if (id) {
+      const s = SCENARIOS.find((x) => String(x.id) === id);
+      if (s) {
+        setScenario(s);
+        setStage("brief");
+        navigate("/", { replace: true });
+        return;
+      }
+    }
+    if (location.hash === "#scenarios") {
+      setTimeout(() => document.getElementById("scenarios")?.scrollIntoView({ behavior: "smooth" }), 50);
+    }
+  }, [location.search, location.hash, navigate]);
 
   if (stage === "landing" || !scenario) {
     return (
