@@ -140,6 +140,32 @@ export default function FeedbackScreen({
           </div>
         )}
 
+        {feedback && (() => {
+          const goDeeper = {
+            1: { topic: "RAG", href: "/reads/rag" },
+            2: { topic: "AI Evals", href: "/reads/evals" },
+            3: { topic: "AI Product Discovery", href: "/reads/discovery" },
+          }[scenario.id];
+          return (
+            <div className="mt-10 animate-fade-in">
+              <div className="mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                Want to go deeper?
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Strengthen your understanding of {goDeeper.topic} —{" "}
+                <a
+                  href={goDeeper.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  read the quick primer ↗
+                </a>
+              </p>
+            </div>
+          );
+        })()}
+
         <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             onClick={onRetry}
