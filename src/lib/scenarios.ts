@@ -103,7 +103,7 @@ export const SCENARIOS: Scenario[] = [
     iconKey: "curator",
     title: "The Curator's Dilemma",
     shortDescription:
-      "An L&D team is drowning in manual work building learning paths. You have one discovery call to find out if AI can actually help — and how.",
+      "An L&D team drowns in manual curation work. One discovery call to find the real AI opportunity.",
     difficulty: "Intermediate",
     time: "~10 min",
     situation: [
