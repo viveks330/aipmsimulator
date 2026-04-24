@@ -89,7 +89,7 @@ function ScenarioCard({
   return (
     <article
       style={{ opacity: mounted ? 1 : 0, transform: mounted ? "translateY(0)" : "translateY(12px)", transition: "all 0.6s cubic-bezier(0.22,1,0.36,1)" }}
-      className="group glass relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_0_1px_hsl(var(--primary)/0.4),0_18px_60px_-20px_hsl(var(--primary)/0.45)]"
+      className="group glass relative flex flex-col overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_0_1px_hsl(var(--primary)/0.4),0_18px_60px_-20px_hsl(var(--primary)/0.45)]"
     >
       <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-primary/0 via-primary/0 to-primary/0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
       <div className="flex items-start justify-between">
@@ -105,11 +105,11 @@ function ScenarioCard({
       </div>
 
       <h3 className="mt-6 text-2xl font-semibold tracking-tight">{title}</h3>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground line-clamp-3 min-h-[4.5rem]">{description}</p>
 
       <button
         onClick={onClick}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.7)]"
+        className="mt-auto pt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.7)]"
       >
         Start Scenario <span aria-hidden>→</span>
       </button>
