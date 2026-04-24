@@ -1,0 +1,4 @@
+project_id = "ai-pm-simulator"
+
+[functions.chat]
+verify_jwt = false
