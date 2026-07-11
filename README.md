@@ -260,7 +260,6 @@ Early-access priorities on the path to a public launch:
 
 Claude Code · Lovable · Supabase · Google Gemini
 
-
 ## Contact
 
 Questions, feedback, or want early access? Reach out on vivekksingh65@gmail.com
