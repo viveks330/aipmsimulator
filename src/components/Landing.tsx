@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Scenario, SCENARIOS } from "@/lib/scenarios";
-import { RagIcon, EvalsIcon } from "@/components/ScenarioIcons";
+import { RagIcon, EvalsIcon, EconomicsIcon, SafetyIcon, AdoptionIcon } from "@/components/ScenarioIcons";
 import TopNav from "@/components/TopNav";
 
 const ICON_MAP = {
   rag: RagIcon,
   evals: EvalsIcon,
+  economics: EconomicsIcon,
+  safety: SafetyIcon,
+  adoption: AdoptionIcon,
 } as const;
 
 export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void }) {

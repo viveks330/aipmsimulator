@@ -144,6 +144,9 @@ export default function FeedbackScreen({
           const goDeeper = {
             1: { topic: "RAG", href: "/reads/rag" },
             2: { topic: "AI Evals", href: "/reads/evals" },
+            3: { topic: "AI Evals", href: "/reads/evals" },
+            4: { topic: "AI Evals", href: "/reads/evals" },
+            5: { topic: "AI Product Discovery", href: "/reads/discovery" },
           }[scenario.id];
           return (
             <div className="mt-10 animate-fade-in">
