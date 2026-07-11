@@ -1,18 +1,37 @@
-## Plan
+## README.md content update
 
-Update `supabase/functions/chat/index.ts` to restore the temporary rate-limit fallback defaults to production values. No other changes.
+Update only `README.md` at the root. No code changes.
 
-### Change
+### Changes
 
-Lines 381–383 inside the request handler:
+1. **Built with** section (line 259-261)
+   - Replace:
+     ```
+     [Lovable](https://lovable.dev) · Supabase · Google Gemini
+     ```
+   - With:
+     ```
+     Built with Claude Code, Lovable, Supabase, Google Gemini
+     ```
 
-```diff
-- const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 3);
-- const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 5);
-- const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 100);
-+ const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
-+ const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
-+ const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
-```
+2. **License** section (lines 263-265)
+   - Remove the entire section heading and body:
+     ```
+     ## License
 
-Env var names and all surrounding logic remain unchanged. This restores the production fallbacks after the temporary test values.
+     TBD — add a license before making the repository public.
+     ```
+
+3. **Contact** section (lines 267-269)
+   - Replace:
+     ```
+     Questions, feedback, or want early access? Reach out via the project's GitHub or your preferred channel.
+     ```
+   - With:
+     ```
+     Questions, feedback, or want early access? Reach out on vivekksingh65@gmail.com
+     ```
+
+### Scope
+- Only `README.md` is modified.
+- No code, configuration, or other documentation files are touched.

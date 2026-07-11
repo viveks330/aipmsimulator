@@ -258,12 +258,8 @@ Early-access priorities on the path to a public launch:
 
 ## Built with
 
-[Lovable](https://lovable.dev) · Supabase · Google Gemini
-
-## License
-
-TBD — add a license before making the repository public.
+Claude Code · Lovable · Supabase · Google Gemini
 
 ## Contact
 
-Questions, feedback, or want early access? Reach out via the project's GitHub or your preferred channel.
+Questions, feedback, or want early access? Reach out on vivekksingh65@gmail.com
