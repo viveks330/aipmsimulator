@@ -330,7 +330,13 @@ async function hashIp(ip: string): Promise<string> {
 
 type UsageVerdict = "ok" | "rate_limited" | "at_capacity";
 
-async function checkAndLogUsage(ipHash: string, mode: string): Promise<UsageVerdict> {
+async function checkAndLogUsage(
+  ipHash: string,
+  mode: string,
+  ipHourLimit: number,
+  ipDayLimit: number,
+  globalDayCap: number,
+): Promise<UsageVerdict> {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -345,9 +351,9 @@ async function checkAndLogUsage(ipHash: string, mode: string): Promise<UsageVerd
       body: JSON.stringify({
         p_ip_hash: ipHash,
         p_mode: mode,
-        p_ip_hour_limit: IP_HOURLY_LIMIT,
-        p_ip_day_limit: IP_DAILY_LIMIT,
-        p_global_day_cap: GLOBAL_DAILY_CAP,
+        p_ip_hour_limit: ipHourLimit,
+        p_ip_day_limit: ipDayLimit,
+        p_global_day_cap: globalDayCap,
       }),
     });
     if (!resp.ok) {
