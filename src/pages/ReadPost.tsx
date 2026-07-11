@@ -79,17 +79,19 @@ export default function ReadPost() {
         </aside>
 
         {/* Try the Scenario callout */}
-        <div className="mt-12 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.08] to-primary/[0.02] p-6 shadow-[0_0_40px_-15px_hsl(var(--primary)/0.6)]">
-          <div className="mono text-[11px] uppercase tracking-[0.18em] text-primary/80">Ready to practice this?</div>
-          <h3 className="mt-3 text-xl font-semibold tracking-tight">{read.scenario.name}</h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{read.scenario.blurb}</p>
-          <button
-            onClick={() => navigate(`/?scenario=${read.scenario.id}`)}
-            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.7)]"
-          >
-            Start {read.scenario.name} <span aria-hidden>→</span>
-          </button>
-        </div>
+        {read.scenario && (
+          <div className="mt-12 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.08] to-primary/[0.02] p-6 shadow-[0_0_40px_-15px_hsl(var(--primary)/0.6)]">
+            <div className="mono text-[11px] uppercase tracking-[0.18em] text-primary/80">Ready to practice this?</div>
+            <h3 className="mt-3 text-xl font-semibold tracking-tight">{read.scenario.name}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{read.scenario.blurb}</p>
+            <button
+              onClick={() => navigate(`/?scenario=${read.scenario!.id}`)}
+              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.7)]"
+            >
+              Start {read.scenario.name} <span aria-hidden>→</span>
+            </button>
+          </div>
+        )}
 
         <div className="mt-10">
           <Link to="/reads" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
