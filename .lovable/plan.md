@@ -1,65 +1,42 @@
 
 ## Goal
 
-Update `src/components/Chat.tsx` to handle the new guardrail JSON response from the chat edge function, with off-topic strikes, a hard-stop on the 3rd strike, and immediate termination on inappropriate messages. Add a Restart action that returns the scenario to its opening turn.
+Log guardrail events (off-topic and inappropriate flags) to the backend so abuse rates and false-positive tuning can be monitored later, without storing user message content.
 
-## Response detection
+## 1. New table via `supabase--migration`
 
-In `runStream`, after `fetch(...)` returns OK, check `resp.headers.get("content-type")`. If it includes `application/json`, `await resp.json()` and branch on `data.guardrail` instead of reading an SSE stream. If `content-type` is `text/event-stream` (or anything non-JSON), keep the existing streaming path unchanged.
+`public.guardrail_events`:
+- `id uuid primary key default gen_random_uuid()`
+- `scenario_id int` (nullable — the client could theoretically omit it; we won't require it)
+- `category text not null` (values will be `off_topic` or `inappropriate`; enforced by a CHECK constraint on the two literals — the values are static so this is safe)
+- `created_at timestamptz not null default now()`
 
-## New state in `Chat`
+Grants + RLS:
+- `GRANT ALL ON public.guardrail_events TO service_role;`
+- No grants to `anon` or `authenticated` — client code never touches this table.
+- `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`
+- No policies at all (the edge function uses the service role, which bypasses RLS; every other role is fully blocked).
 
-- `offTopicStrikes: number` (default 0).
-- `guardrailBanner: { kind: "off_topic"; strike: number } | null` — dismissible inline warning.
-- `hardStop: { kind: "off_topic_limit" | "inappropriate" } | null` — full-screen/blocking stop with Restart.
-- Constant `const OFF_TOPIC_LIMIT = 3;` at module scope.
+Add a helpful analytics index: `CREATE INDEX ... ON public.guardrail_events (created_at DESC);`.
 
-## Guardrail handling (inside `runStream`, replacing where streaming would begin when JSON is detected)
+## 2. Edge function changes (`supabase/functions/chat/index.ts`)
 
-Both branches must remove the just-sent user message so it is not resent later. `runStream` is called with `history` that already includes the user turn — pop the trailing `role === "user"` entry from that history and call `setApiMessages(prunedHistory)`. Also clear `streamingText`, set `streaming` to false.
+Add a small `logGuardrailEvent(scenarioId, category)` helper:
+- Reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `Deno.env`.
+- POSTs to `${SUPABASE_URL}/rest/v1/guardrail_events` with headers `apikey`, `Authorization: Bearer <service_role>`, `Content-Type: application/json`, `Prefer: return=minimal`, body `{ scenario_id, category }`.
+- Wraps the entire body in `try/catch` and swallows errors after `console.error` — never throws.
+- If either env var is missing, logs a warning and returns.
 
-- `guardrail === "off_topic"`:
-  - `const nextStrikes = offTopicStrikes + 1; setOffTopicStrikes(nextStrikes);`
-  - If `nextStrikes >= OFF_TOPIC_LIMIT`: set `hardStop = { kind: "off_topic_limit" }` and clear `guardrailBanner`.
-  - Else: set `guardrailBanner = { kind: "off_topic", strike: nextStrikes }`.
-  - Do NOT call `finish(...)`; the user is expected to try again.
-
-- `guardrail === "inappropriate"`:
-  - Set `hardStop = { kind: "inappropriate" }`.
-  - Clear `guardrailBanner`.
-  - Do NOT call `onComplete` / feedback flow (per the user's spec this is an immediate hard stop, not a debrief).
-
-- Any other `guardrail` value: treat as `"ok"` fallback — leave state as-is and show a generic error toast.
-
-## UI additions
-
-- **Off-topic banner** (rendered above the composer, only when `guardrailBanner && !hardStop`):
-  - Text: `"That's off-topic for this scenario — try to stay in the room. (Reminder ${strike} of ${OFF_TOPIC_LIMIT - 1})"`.
-  - Supportive tone, amber/subtle style (matches existing amber hover on End Scenario).
-  - "Dismiss & continue" button clears `guardrailBanner`.
-
-- **Hard-stop overlay** (rendered when `hardStop`, uses the same modal treatment as `ConfirmDialog`):
-  - `off_topic_limit`: heading "Let's reset." Body: "You've gone off-topic too many times. Restart the scenario to jump back in." Single primary button: **Restart scenario**.
-  - `inappropriate`: heading "Scenario ended." Body: "This message violates our usage policy, so the scenario has ended. Please restart and keep it professional." Single primary button: **Restart scenario**. No dismiss.
-
-- **Composer**: disable the textarea and Send button whenever `hardStop` is set (in addition to existing `streaming || completed` gating).
-
-## Restart
-
-Add `function restart()`:
-- `setApiMessages([])`, `setStreamingText("")`, `setOffTopicStrikes(0)`, `setGuardrailBanner(null)`, `setHardStop(null)`, `setCompleted(false)`, `setInput("")`.
-- Reset `startedRef.current = false` and then call `void runStream([])` (or set `startedRef.current = true` before the call to prevent the mount effect from firing again). This mirrors the initial opening-turn kickoff.
-
-Wire `restart` to the Restart button in the hard-stop overlay.
+Wire it into the chat branch: after `classifyMessage` returns and the verdict is `off_topic` or `inappropriate`, invoke `logGuardrailEvent(scenarioId, verdict)` **without** `await` (fire-and-forget). Attach a `.catch()` so an unhandled rejection can't crash the request. Return the guardrail JSON response as it does today — no ordering dependency on the insert.
 
 ## Not changing
 
-- Edge function.
-- Feedback flow, `onComplete`, `onExit`, End Scenario / confirm dialog.
-- Message parsing/streaming path when the response is SSE.
-- SEO / other components.
+- `classifyMessage`, scenario prompts, streaming path, feedback mode.
+- Client (`Chat.tsx`) — the log is invisible to end users.
+- No storage of message content, user ID, IP, or anything else beyond scenario ID + category + timestamp.
 
 ## Verification
 
-- `bun run build` (or the project's typecheck) must pass.
-- Manually confirm three flows by driving the preview: normal message streams; off-topic reply shows banner and removes user message; three off-topic messages triggers hard stop; inappropriate message triggers immediate hard stop; Restart returns to opening turn.
+- Migration applies cleanly.
+- Send an off-topic message in the preview; confirm the chat still returns the guardrail JSON without extra delay, and that a row appears in `guardrail_events`.
+- Send an inappropriate keyword hit; confirm same behavior with `category = 'inappropriate'`.

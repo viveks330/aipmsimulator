@@ -272,6 +272,36 @@ async function classifyMessage(
   }
 }
 
+async function logGuardrailEvent(scenarioId: number, category: "off_topic" | "inappropriate"): Promise<void> {
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) {
+      console.warn("guardrail log skipped: missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
+      return;
+    }
+    const resp = await fetch(`${url}/rest/v1/guardrail_events`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({ scenario_id: scenarioId, category }),
+    });
+    if (!resp.ok) {
+      const t = await resp.text().catch(() => "");
+      console.error("guardrail log failed", resp.status, t);
+    }
+  } catch (e) {
+    console.error("guardrail log error", e);
+  }
+}
+
+
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -294,11 +324,16 @@ Deno.serve(async (req) => {
       if (lastMessage && lastMessage.role === "user" && typeof lastMessage.content === "string") {
         const verdict = await classifyMessage(lastMessage.content, scenarioId);
         if (verdict !== "ok") {
+          // Fire-and-forget: log the flag; never block the response.
+          void logGuardrailEvent(scenarioId, verdict).catch((e) =>
+            console.error("guardrail log unhandled", e),
+          );
           return new Response(JSON.stringify({ guardrail: verdict }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
+
       }
 
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
