@@ -21,7 +21,7 @@ interface DisplayBlock {
 }
 
 type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
-type HardStop = { kind: "off_topic_limit" | "inappropriate" } | null;
+type HardStop = { kind: "off_topic_limit" | "inappropriate" | "rate_limited" | "at_capacity" } | null;
 
 export default function Chat({
   scenario, onComplete, onExit,
@@ -95,15 +95,37 @@ export default function Chat({
       });
 
       if (!resp.ok || !resp.body) {
+        // Try to parse a JSON error body once so we can branch on shape.
+        let errBody: { error?: string } | null = null;
+        try { errBody = await resp.clone().json(); } catch { /* not JSON */ }
+
+        // New backend signals — calm inline notice, no toast, no red retry banner.
+        if (resp.status === 429 && errBody?.error === "rate_limited") {
+          const pruned = [...history];
+          if (pruned.length && pruned[pruned.length - 1].role === "user") pruned.pop();
+          setApiMessages(pruned);
+          setStreamingText("");
+          setStreaming(false);
+          setGuardrailBanner(null);
+          setHardStop({ kind: "rate_limited" });
+          return;
+        }
+        if (resp.status === 503 && errBody?.error === "at_capacity") {
+          const pruned = [...history];
+          if (pruned.length && pruned[pruned.length - 1].role === "user") pruned.pop();
+          setApiMessages(pruned);
+          setStreamingText("");
+          setStreaming(false);
+          setGuardrailBanner(null);
+          setHardStop({ kind: "at_capacity" });
+          return;
+        }
+
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
         else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
         else {
-          // Try to surface a real backend message if one is provided.
           let msg = "The characters didn't respond. Try again.";
-          try {
-            const data = await resp.clone().json();
-            if (data?.error && typeof data.error === "string") msg = data.error;
-          } catch { /* not JSON */ }
+          if (errBody?.error && typeof errBody.error === "string") msg = errBody.error;
           toast.error(msg);
         }
         setStreaming(false);
@@ -320,6 +342,22 @@ export default function Chat({
               </button>
             </div>
           )}
+          {hardStop && (hardStop.kind === "rate_limited" || hardStop.kind === "at_capacity") && (
+            <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-100">
+              <div className="flex-1 leading-relaxed">
+                {hardStop.kind === "rate_limited"
+                  ? "You've hit the usage limit for now — take a short break and come back in a bit."
+                  : "We're experiencing high demand right now. Please try again a little later — thanks for your patience!"}
+              </div>
+              <button
+                onClick={restart}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/20"
+              >
+                <RotateCcw size={12} />
+                Restart scenario
+              </button>
+            </div>
+          )}
           <div className="glass flex items-end gap-2 rounded-2xl p-2">
             <textarea
               value={input}
@@ -357,7 +395,9 @@ export default function Chat({
         />
       )}
 
-      {hardStop && <HardStopDialog kind={hardStop.kind} onRestart={restart} />}
+      {hardStop && (hardStop.kind === "off_topic_limit" || hardStop.kind === "inappropriate") && (
+        <HardStopDialog kind={hardStop.kind} onRestart={restart} />
+      )}
     </div>
   );
 }
