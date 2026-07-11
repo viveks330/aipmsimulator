@@ -1,4 +1,4 @@
-export type ScenarioId = 1 | 2;
+export type ScenarioId = 1 | 2 | 3 | 4 | 5;
 
 export interface Character {
   name: string;
@@ -20,7 +20,7 @@ export interface Scenario {
   goal: string;
   characters: Character[];
   openingScene: string;
-  iconKey: "rag" | "evals";
+  iconKey: "rag" | "evals" | "economics" | "safety" | "adoption";
 }
 
 export const SCENARIOS: Scenario[] = [
