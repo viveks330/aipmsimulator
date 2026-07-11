@@ -1,42 +1,25 @@
+## What's actually happening
 
-## Goal
+The "Connection error." toast in the chat screen comes from a single `catch` block in `src/components/Chat.tsx` around the `fetch` to the edge function. It fires whenever the browser's `fetch` itself throws — typically transient network blips, an extension/ad-blocker intercepting the request, or the tab losing focus/being backgrounded during the initial stream. The edge function is healthy (verified end-to-end from the preview: 200 with a valid SSE stream, opening scene rendered correctly), so this is a client-side resilience gap, not a backend bug.
 
-Log guardrail events (off-topic and inappropriate flags) to the backend so abuse rates and false-positive tuning can be monitored later, without storing user message content.
+Two problems with today's behavior:
+1. Every thrown error becomes the same opaque "Connection error." — no signal about what went wrong or whether it's safe to retry.
+2. There's no retry. A single transient blip leaves the user stuck staring at the toast with no way forward except leaving the scenario.
 
-## 1. New table via `supabase--migration`
+## Fix (frontend only, `src/components/Chat.tsx`)
 
-`public.guardrail_events`:
-- `id uuid primary key default gen_random_uuid()`
-- `scenario_id int` (nullable — the client could theoretically omit it; we won't require it)
-- `category text not null` (values will be `off_topic` or `inappropriate`; enforced by a CHECK constraint on the two literals — the values are static so this is safe)
-- `created_at timestamptz not null default now()`
+1. **Distinguish error types in the catch.** Log the underlying error and pick a clearer message: offline (`!navigator.onLine`) → "You appear to be offline."; abort → silent; anything else → "Couldn't reach the characters. Check your connection and try again."
 
-Grants + RLS:
-- `GRANT ALL ON public.guardrail_events TO service_role;`
-- No grants to `anon` or `authenticated` — client code never touches this table.
-- `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`
-- No policies at all (the edge function uses the service role, which bypasses RLS; every other role is fully blocked).
+2. **One automatic silent retry on the initial opening turn only** (history is empty). If the retry also fails, surface the toast plus an inline "Retry" affordance.
 
-Add a helpful analytics index: `CREATE INDEX ... ON public.guardrail_events (created_at DESC);`.
+3. **Inline retry UI when a stream fails mid-scenario.** Add a lightweight state `lastError: { history: ApiMsg[] } | null`. On failure, render a small inline block above the input: "Couldn't reach the characters. [Retry]". Clicking Retry calls `runStream(lastError.history)` again. Sending a new message also clears it.
 
-## 2. Edge function changes (`supabase/functions/chat/index.ts`)
+4. **Handle non-2xx more explicitly.** Today `!resp.ok` shows a generic toast unless it's 429/402. Add a fallback that reads the JSON `error` field when present so real backend messages (e.g. "AI gateway error") surface instead of the generic string.
 
-Add a small `logGuardrailEvent(scenarioId, category)` helper:
-- Reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `Deno.env`.
-- POSTs to `${SUPABASE_URL}/rest/v1/guardrail_events` with headers `apikey`, `Authorization: Bearer <service_role>`, `Content-Type: application/json`, `Prefer: return=minimal`, body `{ scenario_id, category }`.
-- Wraps the entire body in `try/catch` and swallows errors after `console.error` — never throws.
-- If either env var is missing, logs a warning and returns.
+No changes to the edge function, guardrail logic, scenarios, or feedback flow.
 
-Wire it into the chat branch: after `classifyMessage` returns and the verdict is `off_topic` or `inappropriate`, invoke `logGuardrailEvent(scenarioId, verdict)` **without** `await` (fire-and-forget). Attach a `.catch()` so an unhandled rejection can't crash the request. Return the guardrail JSON response as it does today — no ordering dependency on the insert.
+## Out of scope
 
-## Not changing
-
-- `classifyMessage`, scenario prompts, streaming path, feedback mode.
-- Client (`Chat.tsx`) — the log is invisible to end users.
-- No storage of message content, user ID, IP, or anything else beyond scenario ID + category + timestamp.
-
-## Verification
-
-- Migration applies cleanly.
-- Send an off-topic message in the preview; confirm the chat still returns the guardrail JSON without extra delay, and that a row appears in `guardrail_events`.
-- Send an inappropriate keyword hit; confirm same behavior with `category = 'inappropriate'`.
+- No backend changes.
+- No new dependencies.
+- Not changing the streaming protocol or the guardrail JSON short-circuit.
