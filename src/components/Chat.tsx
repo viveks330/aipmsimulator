@@ -79,9 +79,10 @@ export default function Chat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function runStream(history: ApiMsg[]) {
+  async function runStream(history: ApiMsg[], isRetry = false) {
     setStreaming(true);
     setStreamingText("");
+    setLastError(null);
     let buffer = "";
     try {
       const resp = await fetch(CHAT_URL, {
@@ -96,8 +97,17 @@ export default function Chat({
       if (!resp.ok || !resp.body) {
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
         else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
-        else toast.error("The characters didn't respond. Try again.");
+        else {
+          // Try to surface a real backend message if one is provided.
+          let msg = "The characters didn't respond. Try again.";
+          try {
+            const data = await resp.clone().json();
+            if (data?.error && typeof data.error === "string") msg = data.error;
+          } catch { /* not JSON */ }
+          toast.error(msg);
+        }
         setStreaming(false);
+        setLastError({ history, message: "Couldn't reach the characters." });
         return;
       }
 
