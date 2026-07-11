@@ -178,9 +178,26 @@ export default function Chat({
         }
       }
     } catch (e) {
-      console.error(e);
-      toast.error("Connection error.");
+      console.error("chat stream error", e);
+      const isAbort = e instanceof DOMException && e.name === "AbortError";
+      if (isAbort) {
+        setStreaming(false);
+        return;
+      }
+      // Silent one-shot retry for the very first opening turn — transient blips shouldn't
+      // greet the user with an error before the scene has even loaded.
+      if (!isRetry && history.length === 0) {
+        setStreaming(false);
+        await new Promise((r) => setTimeout(r, 600));
+        return runStream(history, true);
+      }
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const msg = offline
+        ? "You appear to be offline."
+        : "Couldn't reach the characters. Check your connection and try again.";
+      toast.error(msg);
       setStreaming(false);
+      setLastError({ history, message: msg });
       return;
     }
 
