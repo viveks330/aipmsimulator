@@ -378,9 +378,9 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
-    const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
-    const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
+    const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 3);
+    const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 5);
+    const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 100);
 
     // Manual kill switch — instant stop for all generation.
     if (KILL_SWITCH) {
