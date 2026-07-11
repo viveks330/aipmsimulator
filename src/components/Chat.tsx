@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { LogOut } from "lucide-react";
+import { LogOut, RotateCcw } from "lucide-react";
 import { Scenario, Character } from "@/lib/scenarios";
 import { toast } from "sonner";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const PUBLISHABLE = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const MAX_TURNS = 12;
+const OFF_TOPIC_LIMIT = 3;
 const SCENARIO_END_TAG = "[SCENARIO_COMPLETE]";
 
 type Role = "user" | "assistant";
@@ -19,6 +20,9 @@ interface DisplayBlock {
   text: string;
 }
 
+type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
+type HardStop = { kind: "off_topic_limit" | "inappropriate" } | null;
+
 export default function Chat({
   scenario, onComplete, onExit,
 }: {
@@ -29,16 +33,18 @@ export default function Chat({
   const [apiMessages, setApiMessages] = useState<ApiMsg[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [input, setInput] = useState("");
-  const [streamingText, setStreamingText] = useState(""); // assistant in flight
+  const [streamingText, setStreamingText] = useState("");
   const [completed, setCompleted] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [offTopicStrikes, setOffTopicStrikes] = useState(0);
+  const [guardrailBanner, setGuardrailBanner] = useState<GuardrailBanner>(null);
+  const [hardStop, setHardStop] = useState<HardStop>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
 
   const userTurnCount = apiMessages.filter(m => m.role === "user").length;
   const turnDisplay = Math.min(MAX_TURNS, Math.max(1, userTurnCount + (streaming || apiMessages.length === 0 ? 0 : 1)));
 
-  // Build display blocks from full apiMessages plus in-flight streaming
   const displayBlocks = useMemo(() => {
     const blocks: DisplayBlock[] = [
       { id: "scene", kind: "scene", text: scenario.openingScene },
@@ -60,13 +66,11 @@ export default function Chat({
     return blocks;
   }, [apiMessages, streamingText, scenario]);
 
-  // Auto-scroll
   useEffect(() => {
     const el = scrollerRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [displayBlocks.length, streamingText]);
 
-  // Kick off opening AI message once
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
@@ -92,6 +96,42 @@ export default function Chat({
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
         else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
         else toast.error("The characters didn't respond. Try again.");
+        setStreaming(false);
+        return;
+      }
+
+      // Guardrail JSON response — no streaming, handle & short-circuit.
+      const contentType = resp.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const data = await resp.json().catch(() => null);
+        const verdict = data?.guardrail;
+        if (verdict === "off_topic" || verdict === "inappropriate") {
+          // Remove the just-sent user turn so it is never resent or stored.
+          const pruned = [...history];
+          if (pruned.length && pruned[pruned.length - 1].role === "user") pruned.pop();
+          setApiMessages(pruned);
+          setStreamingText("");
+          setStreaming(false);
+
+          if (verdict === "inappropriate") {
+            setGuardrailBanner(null);
+            setHardStop({ kind: "inappropriate" });
+            return;
+          }
+
+          // off_topic
+          const nextStrikes = offTopicStrikes + 1;
+          setOffTopicStrikes(nextStrikes);
+          if (nextStrikes >= OFF_TOPIC_LIMIT) {
+            setGuardrailBanner(null);
+            setHardStop({ kind: "off_topic_limit" });
+          } else {
+            setGuardrailBanner({ kind: "off_topic", strike: nextStrikes });
+          }
+          return;
+        }
+        // Unexpected JSON shape.
+        toast.error("The characters didn't respond. Try again.");
         setStreaming(false);
         return;
       }
@@ -133,7 +173,6 @@ export default function Chat({
       return;
     }
 
-    // Detect scenario completion
     const hasEnd = buffer.includes(SCENARIO_END_TAG);
     const cleaned = buffer.replace(SCENARIO_END_TAG, "").trim();
     const newHistory = [...history, { role: "assistant" as Role, content: cleaned }];
@@ -141,7 +180,6 @@ export default function Chat({
     setStreamingText("");
     setStreaming(false);
 
-    // Auto-end after MAX_TURNS user turns
     const userTurns = newHistory.filter(m => m.role === "user").length;
     if (hasEnd || userTurns >= MAX_TURNS) {
       finish(newHistory);
@@ -153,10 +191,24 @@ export default function Chat({
     setTimeout(() => onComplete(history), 1500);
   }
 
+  function restart() {
+    setApiMessages([]);
+    setStreamingText("");
+    setOffTopicStrikes(0);
+    setGuardrailBanner(null);
+    setHardStop(null);
+    setCompleted(false);
+    setInput("");
+    startedRef.current = true; // block the mount effect from double-firing
+    void runStream([]);
+  }
+
   async function send() {
     const text = input.trim();
-    if (!text || streaming || completed) return;
+    if (!text || streaming || completed || hardStop) return;
     setInput("");
+    // Sending a new message clears any lingering off-topic banner.
+    setGuardrailBanner(null);
     const newHistory: ApiMsg[] = [...apiMessages, { role: "user", content: text }];
     setApiMessages(newHistory);
     await runStream(newHistory);
@@ -169,9 +221,10 @@ export default function Chat({
     }
   }
 
+  const inputDisabled = streaming || completed || !!hardStop;
+
   return (
     <div className="flex h-screen flex-col bg-background">
-      {/* Top bar */}
       <header className="z-10 flex shrink-0 items-center justify-between border-b border-white/5 bg-background/80 px-6 py-3 backdrop-blur">
         <div className="min-w-0">
           <div className="mono text-[10px] uppercase tracking-[0.2em] text-primary">{scenario.code}</div>
@@ -189,7 +242,6 @@ export default function Chat({
         </button>
       </header>
 
-      {/* Messages */}
       <div ref={scrollerRef} className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 md:px-6">
           {displayBlocks.map((b) => {
@@ -208,17 +260,32 @@ export default function Chat({
         </div>
       </div>
 
-      {/* Input */}
       <div className="shrink-0 border-t border-white/5 bg-background/90 backdrop-blur">
         <div className="mx-auto max-w-3xl px-4 py-4 md:px-6">
+          {guardrailBanner && !hardStop && (
+            <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-100">
+              <div className="flex-1 leading-relaxed">
+                That's off-topic for this scenario — try to stay in the room.{" "}
+                <span className="text-amber-200/70">
+                  (Reminder {guardrailBanner.strike} of {OFF_TOPIC_LIMIT - 1})
+                </span>
+              </div>
+              <button
+                onClick={() => setGuardrailBanner(null)}
+                className="shrink-0 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/20"
+              >
+                Dismiss & continue
+              </button>
+            </div>
+          )}
           <div className="glass flex items-end gap-2 rounded-2xl p-2">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKey}
-              placeholder="Type your response..."
+              placeholder={hardStop ? "Restart the scenario to continue…" : "Type your response..."}
               rows={1}
-              disabled={streaming || completed}
+              disabled={inputDisabled}
               className="max-h-32 flex-1 resize-none bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
               style={{ minHeight: 40 }}
               onInput={(e) => {
@@ -229,7 +296,7 @@ export default function Chat({
             />
             <button
               onClick={send}
-              disabled={!input.trim() || streaming || completed}
+              disabled={!input.trim() || inputDisabled}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Send
@@ -247,6 +314,8 @@ export default function Chat({
           onConfirm={() => { setConfirmEnd(false); finish(apiMessages); }}
         />
       )}
+
+      {hardStop && <HardStopDialog kind={hardStop.kind} onRestart={restart} />}
     </div>
   );
 }
@@ -329,13 +398,37 @@ function ConfirmDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfir
   );
 }
 
+function HardStopDialog({ kind, onRestart }: { kind: "off_topic_limit" | "inappropriate"; onRestart: () => void }) {
+  const isOffTopic = kind === "off_topic_limit";
+  const heading = isOffTopic ? "Let's reset." : "Scenario ended.";
+  const body = isOffTopic
+    ? "You've gone off-topic too many times. Restart the scenario to jump back in."
+    : "This message violates our usage policy, so the scenario has ended. Please restart and keep it professional.";
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
+      <div className="glass w-full max-w-md animate-slide-up rounded-2xl p-6">
+        <h3 className="text-lg font-semibold">{heading}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+        <div className="mt-6 flex justify-end">
+          <button
+            onClick={onRestart}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <RotateCcw size={14} />
+            Restart scenario
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Helpers ---------- */
 
 function parseAssistant(text: string, characters: Character[]): { character: Character; text: string }[] {
   if (!text.trim()) return [];
   const fallback = characters[0];
 
-  // Build matchers like /^(Name)\s*:/m
   const names = characters.map(c => c.name);
   const namePattern = names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const splitter = new RegExp(`(^|\\n)\\s*(${namePattern})\\s*:\\s*`, "g");
@@ -366,7 +459,6 @@ function parseAssistant(text: string, characters: Character[]): { character: Cha
 }
 
 function guessNextCharacter(characters: Character[], history: ApiMsg[]): Character {
-  // alternate based on last assistant message
   for (let i = history.length - 1; i >= 0; i--) {
     if (history[i].role === "assistant") {
       const last = history[i].content;
