@@ -21,7 +21,7 @@ interface DisplayBlock {
 }
 
 type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
-type HardStop = { kind: "off_topic_limit" | "inappropriate" } | null;
+type HardStop = { kind: "off_topic_limit" | "inappropriate" | "rate_limited" | "at_capacity" } | null;
 
 export default function Chat({
   scenario, onComplete, onExit,
