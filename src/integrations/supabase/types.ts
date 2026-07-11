@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_usage: {
+        Row: {
+          created_at: string
+          id: string
+          ip_hash: string
+          mode: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_hash: string
+          mode: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string
+          mode?: string
+        }
+        Relationships: []
+      }
       guardrail_events: {
         Row: {
           category: string
@@ -40,7 +61,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_and_log_usage: {
+        Args: {
+          p_global_day_cap: number
+          p_ip_day_limit: number
+          p_ip_hash: string
+          p_ip_hour_limit: number
+          p_mode: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
