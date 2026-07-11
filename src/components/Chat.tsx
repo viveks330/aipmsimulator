@@ -342,6 +342,22 @@ export default function Chat({
               </button>
             </div>
           )}
+          {hardStop && (hardStop.kind === "rate_limited" || hardStop.kind === "at_capacity") && (
+            <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-100">
+              <div className="flex-1 leading-relaxed">
+                {hardStop.kind === "rate_limited"
+                  ? "You've hit the usage limit for now — take a short break and come back in a bit."
+                  : "We're experiencing high demand right now. Please try again a little later — thanks for your patience!"}
+              </div>
+              <button
+                onClick={restart}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/20"
+              >
+                <RotateCcw size={12} />
+                Restart scenario
+              </button>
+            </div>
+          )}
           <div className="glass flex items-end gap-2 rounded-2xl p-2">
             <textarea
               value={input}
