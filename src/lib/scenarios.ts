@@ -1,4 +1,4 @@
-export type ScenarioId = 1 | 2;
+export type ScenarioId = 1 | 2 | 3 | 4 | 5;
 
 export interface Character {
   name: string;
@@ -20,7 +20,7 @@ export interface Scenario {
   goal: string;
   characters: Character[];
   openingScene: string;
-  iconKey: "rag" | "evals";
+  iconKey: "rag" | "evals" | "economics" | "safety" | "adoption";
 }
 
 export const SCENARIOS: Scenario[] = [
@@ -96,6 +96,117 @@ export const SCENARIOS: Scenario[] = [
     ],
     openingScene:
       "A small conference room. Marcus is already seated, laptop open to a doc full of red flags. Diana steps in, closes the door, and sits down across from you.",
+  },
+  {
+    id: 3,
+    code: "SCENARIO 03",
+    iconKey: "economics",
+    title: "Ship It Cheaper",
+    shortDescription:
+      "A beloved AI feature is bleeding margins at scale. Cut cost and latency without breaking the quality users love.",
+    difficulty: "Intermediate",
+    time: "~10 min",
+    situation: [
+      "Four months ago your team shipped an AI writing assistant that drafts customer support replies. It worked — usage has grown 6x, it's one of the top reasons customers cite for renewing, and it currently runs on a premium frontier model for every request.",
+      "This morning the CFO flagged it in the business review: the feature's inference bill is growing faster than revenue, and at the current trajectory it turns the product line margin-negative within two quarters. Leadership wants the unit economics fixed — but nobody wants to ship a downgrade that users notice.",
+      "You're the PM. You've been pulled into a working session with Finance and Engineering to leave with a concrete plan: how do you cut cost and latency while protecting the quality that made this feature matter?",
+    ],
+    role: "Senior PM, AI Products",
+    goal: "Agree on a concrete cost-reduction plan — model choice, caching, and usage strategy — and define the quality bar you will not cross to get there.",
+    characters: [
+      {
+        name: "Ravi Malhotra",
+        initials: "RM",
+        title: "Director, BizOps & Finance",
+        personality:
+          "Owns the margin number and is under pressure from the CFO. Wants an aggressive, fast cost cut — ideally 'just switch to the cheap model.' Thinks in cost-per-request and payback. Will respect a plan that hits the number, but pushes hard on anything vague or slow.",
+        color: "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/40",
+      },
+      {
+        name: "Elena Duarte",
+        initials: "ED",
+        title: "Staff Engineer",
+        personality:
+          "Built the feature and is protective of its quality. Worried a blanket model downgrade will quietly wreck output quality and cause churn. Has concrete levers — caching, routing easy requests to a smaller model, trimming the prompt — but wants the PM to set the quality bar first.",
+        color: "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40",
+      },
+    ],
+    openingScene:
+      "A working session. Ravi has a cost dashboard open with a line curving sharply upward. Elena has a second screen showing latency and sample outputs.",
+  },
+  {
+    id: 4,
+    code: "SCENARIO 04",
+    iconKey: "safety",
+    title: "The Bad Answer",
+    shortDescription:
+      "Your AI gave a harmful, public answer and it's spreading. Lead the response before it escalates.",
+    difficulty: "Intermediate",
+    time: "~10 min",
+    situation: [
+      "It's 6pm. Your AI assistant — a feature that answers user questions inside your consumer finance app — just gave a user dangerously wrong, confidently-stated advice. The user screenshotted it. The screenshot is climbing on social media, and a journalist has emailed for comment.",
+      "An emergency call has been pulled together. Legal wants the feature switched off immediately to stop the bleeding. The growth side of the house points out the assistant drives a large share of activation and retention, and that a blunt shutdown is its own kind of damage.",
+      "You're the PM who owns this feature. Your job is to lead the room to a decision: what you do in the next hour, what you say publicly, and how you make sure this doesn't happen again.",
+    ],
+    role: "Senior PM, AI Products",
+    goal: "Decide the immediate mitigation, agree a communication stance, and commit to a durable fix — balancing real user harm, legal exposure, and business impact.",
+    characters: [
+      {
+        name: "Naomi Clarke",
+        initials: "NC",
+        title: "Head of Trust & Safety",
+        personality:
+          "Focused on harm and liability. Wants the feature disabled now and thinks any delay is indefensible. Pushes the PM hard on worst-case scenarios. Can be brought to a narrower mitigation if the PM shows the harm is genuinely contained and the fix is fast.",
+        color: "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/40",
+      },
+      {
+        name: "Daniel Osei",
+        initials: "DO",
+        title: "Head of Growth",
+        personality:
+          "The feature is core to his numbers and he knows a full shutdown will hit activation hard. Not reckless about safety, but wants a scalpel, not a hammer — a targeted guardrail or limited rollback. Needs the PM to weigh the business cost honestly, not just capitulate to Legal.",
+        color: "bg-lime-500/25 text-lime-200 ring-1 ring-lime-400/40",
+      },
+    ],
+    openingScene:
+      "A hastily assembled call after hours. Naomi shares her screen with the screenshot already circulating. Daniel has the live usage dashboard open in another tab.",
+  },
+  {
+    id: 5,
+    code: "SCENARIO 05",
+    iconKey: "adoption",
+    title: "Nobody's Using It",
+    shortDescription:
+      "The model works, but adoption is flat and users don't trust it. Diagnose the real problem before you build more.",
+    difficulty: "Intermediate",
+    time: "~10 min",
+    situation: [
+      "Six weeks ago your team shipped an AI feature you were proud of — an assistant that summarizes long documents inside your B2B product. In testing the quality was strong, and internally everyone loved the demo.",
+      "In production it's a different story. Adoption is flat, most users who try it once never come back, and the qualitative feedback is lukewarm — people don't seem to trust the summaries enough to rely on them. Leadership is asking whether the feature was worth building.",
+      "You've pulled Design and Growth into a room to figure out what's going on. The catch: they don't agree on the diagnosis, and until you get it right, any fix you ship is a guess.",
+    ],
+    role: "Senior PM, AI Products",
+    goal: "Diagnose whether flat adoption is a trust/UX problem, a distribution problem, or both — and leave with a prioritized, testable hypothesis for the fix.",
+    characters: [
+      {
+        name: "Sofia Lindqvist",
+        initials: "SL",
+        title: "Lead Product Designer",
+        personality:
+          "Convinced it's a trust and transparency problem. Has watched session recordings of users hesitating over summaries with no way to verify them — no sources, no confidence signal, no way to correct. Believes users won't rely on a black box. Sharp on user behavior; less focused on reach.",
+        color: "bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40",
+      },
+      {
+        name: "Jordan Blake",
+        initials: "JB",
+        title: "Head of Growth",
+        personality:
+          "Convinced it's a distribution problem, not a quality one. Points out most users never discover the feature, and the ones who do aren't prompted at the right moment. Data-driven and skeptical of 'trust' as a vague excuse. Will push back on over-designing before the funnel is fixed.",
+        color: "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40",
+      },
+    ],
+    openingScene:
+      "A product review room. Sofia has session recordings queued up; Jordan has the activation funnel and usage charts on the main screen.",
   },
 ];
 
