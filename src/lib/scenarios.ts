@@ -1,4 +1,4 @@
-export type ScenarioId = 1 | 2 | 3;
+export type ScenarioId = 1 | 2;
 
 export interface Character {
   name: string;
@@ -20,7 +20,7 @@ export interface Scenario {
   goal: string;
   characters: Character[];
   openingScene: string;
-  iconKey: "rag" | "evals" | "curator";
+  iconKey: "rag" | "evals";
 }
 
 export const SCENARIOS: Scenario[] = [
@@ -96,43 +96,6 @@ export const SCENARIOS: Scenario[] = [
     ],
     openingScene:
       "A small conference room. Marcus is already seated, laptop open to a doc full of red flags. Diana steps in, closes the door, and sits down across from you.",
-  },
-  {
-    id: 3,
-    code: "SCENARIO 03",
-    iconKey: "curator",
-    title: "The Curator's Dilemma",
-    shortDescription:
-      "An L&D team drowns in manual curation work. One discovery call to find the real AI opportunity.",
-    difficulty: "Intermediate",
-    time: "~10 min",
-    situation: [
-      "You're a PM at a B2B edtech platform that helps enterprise companies build and manage employee learning programs. Your platform has a library of over 80,000 content items — courses, videos, articles, assessments — and large customers use it to build custom learning paths for their employees.",
-      "The problem your Customer Success team keeps flagging: L&D Admins and Curators at your enterprise accounts spend an enormous amount of time building these learning paths manually. But \"manual\" is vague. You've been asked to explore whether there's a real AI opportunity here — and if so, what to build. You have a 30-minute discovery call with Maya, a Senior L&D Curator at one of your largest customers.",
-      "Your job isn't to pitch anything. It's to understand Maya's actual workflow, surface the specific friction points, and walk away with a clear hypothesis for whether — and where — AI could genuinely help. The more precisely you can define the problem today, the better the product decision you can make tomorrow.",
-    ],
-    role: "Senior PM, AI Products",
-    goal: "Understand Maya's current learning path curation workflow well enough to identify the highest-value, most specific problem AI could address. Leave the call with a crisp hypothesis you could actually test.",
-    characters: [
-      {
-        name: "Maya Rao",
-        initials: "MR",
-        title: "Senior L&D Curator, FinanceCo",
-        personality:
-          "Has been building learning paths for 4 years. Thoughtful and experienced. She'll give you real, nuanced answers if you ask good questions. Gets a bit guarded if she feels like she's being sold to. Has strong opinions about quality and learner experience.",
-        color: "bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40",
-      },
-      {
-        name: "Arjun Mehta",
-        initials: "AM",
-        title: "Head of L&D, FinanceCo",
-        personality:
-          "Maya's manager. He joins the call unexpectedly 10 minutes in. More focused on ROI, scale, and speed than Maya. He and Maya don't always agree on what the biggest problem is — he thinks it's speed, she thinks it's quality. That tension is real and useful.",
-        color: "bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/40",
-      },
-    ],
-    openingScene:
-      "A video call connects. Maya joins from her desk, coffee in hand — friendly, but a little reserved. Her camera is on; yours is too.",
   },
 ];
 

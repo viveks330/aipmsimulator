@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Scenario, SCENARIOS } from "@/lib/scenarios";
-import { RagIcon, EvalsIcon, CuratorIcon } from "@/components/ScenarioIcons";
+import { RagIcon, EvalsIcon } from "@/components/ScenarioIcons";
 import TopNav from "@/components/TopNav";
 
 const ICON_MAP = {
   rag: RagIcon,
   evals: EvalsIcon,
-  curator: CuratorIcon,
 } as const;
 
 export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void }) {
@@ -42,7 +41,7 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2">
           {SCENARIOS.map((s, i) => {
             const Icon = ICON_MAP[s.iconKey];
             return (

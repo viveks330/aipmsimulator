@@ -64,11 +64,6 @@ export default function Brief({
             ))}
           </div>
 
-          {scenario.id === 3 && (
-            <p className="mt-4 px-1 text-xs italic text-muted-foreground">
-              Note: You may not be the only one on the call.
-            </p>
-          )}
           <div className="mt-8">
             <button
               onClick={onStart}

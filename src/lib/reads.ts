@@ -16,7 +16,7 @@ export interface Read {
   iconKey: ReadIconKey;
   sections: ReadSection[];
   takeaway: string;
-  scenario: {
+  scenario?: {
     id: ScenarioId;
     name: string;
     blurb: string;
@@ -148,11 +148,6 @@ export const READS: Read[] = [
     ],
     takeaway:
       "Lead every AI discovery conversation with the problem, not the technology. \"We should use AI for X\" is a hypothesis, not a discovery finding. The question to answer is: what is the specific user behavior, pain point, or outcome that AI would change — and how would you know if it worked?",
-    scenario: {
-      id: 3,
-      name: "The Curator's Dilemma",
-      blurb: "An L&D team drowns in manual curation. Run discovery before reaching for AI.",
-    },
   },
 ];
 
