@@ -14,7 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      guardrail_events: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          scenario_id: number | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          scenario_id?: number | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          scenario_id?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
