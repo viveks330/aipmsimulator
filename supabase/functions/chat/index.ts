@@ -301,9 +301,12 @@ async function logGuardrailEvent(scenarioId: number, category: "off_topic" | "in
 }
 // --- Rate limiting / global kill-switch tunables ---
 const KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on";
-const IP_HOURLY_LIMIT = 60;
-const IP_DAILY_LIMIT = 150;
-const GLOBAL_DAILY_CAP = 1000;
+
+function envInt(name: string, fallback: number): number {
+  const raw = Deno.env.get(name);
+  const n = raw ? parseInt(raw, 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
 
 function getClientIp(req: Request): string {
   const xff = req.headers.get("x-forwarded-for");
@@ -327,7 +330,13 @@ async function hashIp(ip: string): Promise<string> {
 
 type UsageVerdict = "ok" | "rate_limited" | "at_capacity";
 
-async function checkAndLogUsage(ipHash: string, mode: string): Promise<UsageVerdict> {
+async function checkAndLogUsage(
+  ipHash: string,
+  mode: string,
+  ipHourLimit: number,
+  ipDayLimit: number,
+  globalDayCap: number,
+): Promise<UsageVerdict> {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -342,9 +351,9 @@ async function checkAndLogUsage(ipHash: string, mode: string): Promise<UsageVerd
       body: JSON.stringify({
         p_ip_hash: ipHash,
         p_mode: mode,
-        p_ip_hour_limit: IP_HOURLY_LIMIT,
-        p_ip_day_limit: IP_DAILY_LIMIT,
-        p_global_day_cap: GLOBAL_DAILY_CAP,
+        p_ip_hour_limit: ipHourLimit,
+        p_ip_day_limit: ipDayLimit,
+        p_global_day_cap: globalDayCap,
       }),
     });
     if (!resp.ok) {
@@ -369,6 +378,10 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
+    const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
+    const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
+    const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
+
     // Manual kill switch — instant stop for all generation.
     if (KILL_SWITCH) {
       return new Response(JSON.stringify({ error: "at_capacity" }), {
@@ -380,7 +393,7 @@ Deno.serve(async (req) => {
     // Per-IP + global rate limiting (applies to both chat and feedback).
     if (mode === "chat" || mode === "feedback") {
       const ipHash = await hashIp(getClientIp(req));
-      const verdict = await checkAndLogUsage(ipHash, mode);
+      const verdict = await checkAndLogUsage(ipHash, mode, IP_HOURLY_LIMIT, IP_DAILY_LIMIT, GLOBAL_DAILY_CAP);
       if (verdict === "at_capacity") {
         return new Response(JSON.stringify({ error: "at_capacity" }), {
           status: 503,
