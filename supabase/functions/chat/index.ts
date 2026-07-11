@@ -270,7 +270,10 @@ async function classifyMessage(
   } catch {
     return "ok";
   }
+}
+
 async function logGuardrailEvent(scenarioId: number, category: "off_topic" | "inappropriate"): Promise<void> {
+
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
