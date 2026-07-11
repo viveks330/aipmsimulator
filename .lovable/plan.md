@@ -1,29 +1,55 @@
+# Plan: Configurable rate-limit thresholds in chat edge function
+
 ## Goal
+Move the three hardcoded rate-limit thresholds in `supabase/functions/chat/index.ts` from constants to runtime environment variables, so we can tune them from Lovable Cloud secrets without redeploying code.
 
-Handle the new backend responses gracefully in the roleplay chat (`src/components/Chat.tsx`) without red crash toasts, without the feedback screen firing, and keeping the transcript visible.
+## Changes
 
-- HTTP 429 `{ error: "rate_limited" }`
-- HTTP 503 `{ error: "at_capacity" }`
+### 1. Add `envInt` helper
+Insert a small helper near the top of `supabase/functions/chat/index.ts`:
 
-## Changes (frontend only, `src/components/Chat.tsx`)
+```typescript
+function envInt(name: string, fallback: number): number {
+  const raw = Deno.env.get(name);
+  const n = raw ? parseInt(raw, 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+```
 
-1. **Extend `HardStop` type**: add two new kinds — `"rate_limited"` and `"at_capacity"` — so the existing hard-stop plumbing (input disabled, no feedback screen, restart affordance) can be reused.
+### 2. Replace hardcoded constants with per-request env reads
+Find this block:
 
-2. **In `runStream`'s non-OK branch (currently near lines 97–112)**: before the generic toast path, parse the JSON body once. If `resp.status === 429` and body `error === "rate_limited"` → strip the just-sent user turn from history (same pattern the guardrail branch uses), clear `streamingText`, and `setHardStop({ kind: "rate_limited" })`. If `resp.status === 503` and body `error === "at_capacity"` → same treatment with `kind: "at_capacity"`. Do NOT set `lastError` for these (no red Retry banner), do NOT show a toast. Fall through to the existing 429/402/generic handling only when the body doesn't match these shapes.
+```typescript
+const KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on";
+const IP_HOURLY_LIMIT = 60;
+const IP_DAILY_LIMIT = 150;
+const GLOBAL_DAILY_CAP = 1000;
+```
 
-3. **Inline notice UI** (above the input, styled like the existing amber `guardrailBanner`, not the red `lastError` block — so it reads as a calm notice, not a crash):
-   - `rate_limited`: "You've hit the usage limit for now — take a short break and come back in a bit."
-   - `at_capacity`: "We're experiencing high demand right now. Please try again a little later — thanks for your patience!"
-   - Both include a small "Restart scenario" button that calls the existing `restart()`.
+Change it to:
 
-4. **Input already disabled** via `inputDisabled = streaming || completed || !!hardStop` — no change needed. Placeholder already reads "Restart the scenario to continue…" when `hardStop` is set.
+```typescript
+const KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on";
+```
 
-5. **Do NOT open `HardStopDialog`** for these two kinds — the inline notice is enough (the dialog is a firmer stop reserved for the guardrail cases). Update the render condition to `hardStop && (hardStop.kind === "off_topic_limit" || hardStop.kind === "inappropriate")`.
+Then, inside the `Deno.serve(async (req) => { ... })` request handler, add the three threshold reads after the body parse (before `KILL_SWITCH` check):
 
-6. **Feedback screen is not triggered**: `finish()` is only called from the success path or the End Scenario button — no change needed to keep it from firing.
+```typescript
+const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
+const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
+const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
+```
+
+### 3. Keep RPC call and kill switch unchanged
+`checkAndLogUsage` continues to receive `IP_HOURLY_LIMIT`, `IP_DAILY_LIMIT`, and `GLOBAL_DAILY_CAP` exactly as before. The `KILL_SWITCH` logic is untouched.
+
+## Fallback behavior
+- Missing env var → fallback default.
+- Non-numeric or malformed value → fallback default.
+- Zero or negative value → fallback default.
+- Fallback defaults match current production values: 60, 150, 1000.
 
 ## Out of scope
-
-- No backend changes.
-- No changes to guardrail, retry, or feedback flow.
-- No new dependencies.
+- No new secrets or database changes.
+- No frontend changes.
+- No behavior changes when env vars are not set.

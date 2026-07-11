@@ -301,9 +301,12 @@ async function logGuardrailEvent(scenarioId: number, category: "off_topic" | "in
 }
 // --- Rate limiting / global kill-switch tunables ---
 const KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on";
-const IP_HOURLY_LIMIT = 60;
-const IP_DAILY_LIMIT = 150;
-const GLOBAL_DAILY_CAP = 1000;
+
+function envInt(name: string, fallback: number): number {
+  const raw = Deno.env.get(name);
+  const n = raw ? parseInt(raw, 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
 
 function getClientIp(req: Request): string {
   const xff = req.headers.get("x-forwarded-for");
