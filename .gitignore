@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local env files that may hold real secrets.
+# NOTE: the committed .env holds only publishable VITE_ values the build needs — keep it.
+.env.local
+.env.*.local
