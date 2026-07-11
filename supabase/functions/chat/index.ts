@@ -324,11 +324,16 @@ Deno.serve(async (req) => {
       if (lastMessage && lastMessage.role === "user" && typeof lastMessage.content === "string") {
         const verdict = await classifyMessage(lastMessage.content, scenarioId);
         if (verdict !== "ok") {
+          // Fire-and-forget: log the flag; never block the response.
+          void logGuardrailEvent(scenarioId, verdict).catch((e) =>
+            console.error("guardrail log unhandled", e),
+          );
           return new Response(JSON.stringify({ guardrail: verdict }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
+
       }
 
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
