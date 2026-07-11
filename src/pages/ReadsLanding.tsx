@@ -2,12 +2,14 @@ import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import TopNav from "@/components/TopNav";
 import { READS } from "@/lib/reads";
-import { RagReadIcon, EvalsReadIcon, DiscoveryReadIcon } from "@/components/ReadIcons";
+import { RagReadIcon, EvalsReadIcon, EconomicsReadIcon, SafetyReadIcon, AdoptionReadIcon } from "@/components/ReadIcons";
 
 const ICON_MAP = {
   rag: RagReadIcon,
   evals: EvalsReadIcon,
-  discovery: DiscoveryReadIcon,
+  economics: EconomicsReadIcon,
+  safety: SafetyReadIcon,
+  adoption: AdoptionReadIcon,
 } as const;
 
 export default function ReadsLanding() {
