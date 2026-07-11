@@ -299,8 +299,67 @@ async function logGuardrailEvent(scenarioId: number, category: "off_topic" | "in
     console.error("guardrail log error", e);
   }
 }
+// --- Rate limiting / global kill-switch tunables ---
+const KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on";
+const IP_HOURLY_LIMIT = 60;
+const IP_DAILY_LIMIT = 150;
+const GLOBAL_DAILY_CAP = 1000;
 
+function getClientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const xr = req.headers.get("x-real-ip");
+  if (xr) return xr.trim();
+  return "unknown";
+}
 
+async function hashIp(ip: string): Promise<string> {
+  const salt = Deno.env.get("RATE_LIMIT_SALT") ?? "ai-pm-simulator-default-salt-v1";
+  const data = new TextEncoder().encode(`${salt}:${ip}`);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+type UsageVerdict = "ok" | "rate_limited" | "at_capacity";
+
+async function checkAndLogUsage(ipHash: string, mode: string): Promise<UsageVerdict> {
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return "ok"; // fail open
+    const resp = await fetch(`${url}/rest/v1/rpc/check_and_log_usage`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_ip_hash: ipHash,
+        p_mode: mode,
+        p_ip_hour_limit: IP_HOURLY_LIMIT,
+        p_ip_day_limit: IP_DAILY_LIMIT,
+        p_global_day_cap: GLOBAL_DAILY_CAP,
+      }),
+    });
+    if (!resp.ok) {
+      const t = await resp.text().catch(() => "");
+      console.error("check_and_log_usage failed", resp.status, t);
+      return "ok"; // fail open
+    }
+    const v = await resp.json();
+    if (v === "at_capacity" || v === "rate_limited" || v === "ok") return v;
+    return "ok";
+  } catch (e) {
+    console.error("check_and_log_usage error", e);
+    return "ok"; // fail open
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -309,6 +368,32 @@ Deno.serve(async (req) => {
     const { mode, scenarioId, messages } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
+    // Manual kill switch — instant stop for all generation.
+    if (KILL_SWITCH) {
+      return new Response(JSON.stringify({ error: "at_capacity" }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Per-IP + global rate limiting (applies to both chat and feedback).
+    if (mode === "chat" || mode === "feedback") {
+      const ipHash = await hashIp(getClientIp(req));
+      const verdict = await checkAndLogUsage(ipHash, mode);
+      if (verdict === "at_capacity") {
+        return new Response(JSON.stringify({ error: "at_capacity" }), {
+          status: 503,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (verdict === "rate_limited") {
+        return new Response(JSON.stringify({ error: "rate_limited" }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
 
     if (mode === "chat") {
       const systemPrompt =
