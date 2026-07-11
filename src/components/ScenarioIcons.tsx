@@ -21,21 +21,3 @@ export const EvalsIcon = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-export const CuratorIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 48 48" fill="none" {...props}>
-    {/* Stacked layers */}
-    <rect x="10" y="20" width="22" height="18" rx="3" fill="hsl(var(--secondary) / 0.12)" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="13" y="14" width="22" height="18" rx="3" fill="hsl(var(--background))" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="16" y="8" width="22" height="18" rx="3" fill="hsl(var(--background))" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M21 14h12M21 18h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    {/* Sparkle / AI glow */}
-    <path
-      d="M37 32 L38.4 35 L41.5 36.4 L38.4 37.8 L37 41 L35.6 37.8 L32.5 36.4 L35.6 35 Z"
-      fill="hsl(var(--primary))"
-      stroke="hsl(var(--primary-glow))"
-      strokeWidth="0.8"
-      strokeLinejoin="round"
-    />
-    <circle cx="42" cy="30" r="1.2" fill="hsl(var(--primary-glow))" />
-  </svg>
-);
