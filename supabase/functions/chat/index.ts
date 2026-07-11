@@ -393,7 +393,7 @@ Deno.serve(async (req) => {
     // Per-IP + global rate limiting (applies to both chat and feedback).
     if (mode === "chat" || mode === "feedback") {
       const ipHash = await hashIp(getClientIp(req));
-      const verdict = await checkAndLogUsage(ipHash, mode);
+      const verdict = await checkAndLogUsage(ipHash, mode, IP_HOURLY_LIMIT, IP_DAILY_LIMIT, GLOBAL_DAILY_CAP);
       if (verdict === "at_capacity") {
         return new Response(JSON.stringify({ error: "at_capacity" }), {
           status: 503,
