@@ -292,6 +292,18 @@ export default function Chat({
 
       <div className="shrink-0 border-t border-white/5 bg-background/90 backdrop-blur">
         <div className="mx-auto max-w-3xl px-4 py-4 md:px-6">
+          {lastError && !hardStop && !streaming && (
+            <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3 text-sm text-red-100">
+              <div className="flex-1 leading-relaxed">{lastError.message}</div>
+              <button
+                onClick={() => void runStream(lastError.history, true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-1.5 text-xs font-medium text-red-100 transition-colors hover:bg-red-400/20"
+              >
+                <RotateCcw size={12} />
+                Retry
+              </button>
+            </div>
+          )}
           {guardrailBanner && !hardStop && (
             <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-100">
               <div className="flex-1 leading-relaxed">
