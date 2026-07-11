@@ -227,6 +227,7 @@ export default function Chat({
     setHardStop(null);
     setCompleted(false);
     setInput("");
+    setLastError(null);
     startedRef.current = true; // block the mount effect from double-firing
     void runStream([]);
   }
@@ -235,8 +236,9 @@ export default function Chat({
     const text = input.trim();
     if (!text || streaming || completed || hardStop) return;
     setInput("");
-    // Sending a new message clears any lingering off-topic banner.
+    // Sending a new message clears any lingering off-topic banner or retry prompt.
     setGuardrailBanner(null);
+    setLastError(null);
     const newHistory: ApiMsg[] = [...apiMessages, { role: "user", content: text }];
     setApiMessages(newHistory);
     await runStream(newHistory);
