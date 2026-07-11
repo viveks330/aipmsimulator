@@ -1,36 +1,39 @@
-## Add Scenarios 3–5
 
-### 1. `src/lib/scenarios.ts`
-- Widen `ScenarioId` to `1 | 2 | 3 | 4 | 5`.
-- Widen `iconKey` to `"rag" | "evals" | "economics" | "safety" | "adoption"`.
-- Append the three new scenario objects (Ship It Cheaper, The Bad Answer, Nobody's Using It) with the exact copy provided.
+## Goal
 
-### 2. `src/components/ScenarioIcons.tsx`
-Add three new icons matching the existing 48×48, `fill="none"`, `strokeWidth=1.6` style with a single accent color:
-- `EconomicsIcon` — descending bar chart with a coin/`$` accent (using `hsl(var(--secondary))` for down-trend + primary coin).
-- `SafetyIcon` — shield outline with a `!` accent inside (`hsl(var(--warning))`).
-- `AdoptionIcon` — funnel narrowing to 1–2 small dots at bottom (accent `hsl(var(--primary))`).
+Add a two-layer guardrail on the user's latest message in `mode === "chat"` inside `supabase/functions/chat/index.ts`, before the roleplay model is called. Feedback mode is untouched.
 
-### 3. `src/components/Landing.tsx`
-- Import the three new icons.
-- Add `economics`, `safety`, `adoption` entries to `ICON_MAP`.
-- Layout untouched (grid already handles 3+).
+## Changes to `supabase/functions/chat/index.ts`
 
-### 4. `supabase/functions/chat/index.ts` (required for the new scenarios to actually run)
-- Add `SCENARIO_3_PROMPT`, `SCENARIO_4_PROMPT`, `SCENARIO_5_PROMPT`, each following the two-character, `[SCENARIO_COMPLETE]`-terminated format used by the existing prompts (characters, dynamics, and goal drawn from each scenario's provided data).
-- Extend the scenario selector in `chat` mode to route ids 3/4/5 to the new prompts. Feedback mode is generic; no change needed.
+1. **Add module-level constants** (near the top, next to the scenario prompts):
+   - `SCENARIO_TOPICS: Record<number, string>` — the exact 5-entry map from the spec.
+   - `HARD_BLOCK_TERMS: string[]` — a small list of unambiguous slurs / hate-speech terms only. Explicitly excludes business-legitimate words like "kill", "die", "harm", "dangerous", "attack", "shut down", "shutdown".
+   - `CLASSIFIER_SYSTEM_PROMPT` — the classifier prompt verbatim from the spec.
 
-### 5. `src/components/FeedbackScreen.tsx`
-- Extend the `goDeeper` map with entries for scenarios 3, 4, 5. Since only three Quick Reads exist (rag, evals, discovery), map 3/4/5 to the closest existing Quick Read:
-  - 3 → `evals` ("AI Evals" — quality bar / measurement)
-  - 4 → `evals` ("AI Evals" — closest existing)
-  - 5 → `discovery` ("AI Product Discovery")
-- If you'd prefer to leave the "Go Deeper" row hidden for scenarios without a dedicated Quick Read, say so and I'll gate it behind an optional map instead.
+2. **Add `classifyMessage(latestUserContent, scenarioId)`** helper:
+   - **Layer D (keyword)**: lowercase the message and test each `HARD_BLOCK_TERMS` entry with a case-insensitive `\bterm\b` regex (escaping any regex metachars). Any match → return `"inappropriate"` immediately, no AI call.
+   - **Layer C (classifier)**: POST to `https://ai.gateway.lovable.dev/v1/chat/completions` with `model: "google/gemini-2.5-flash-lite"`, `stream: false`, `max_tokens: 20`, system = `CLASSIFIER_SYSTEM_PROMPT`, user = `Scenario topic: ${SCENARIO_TOPICS[scenarioId]}\n\nUser message: """${latestUserContent}"""`.
+   - Parse `choices[0].message.content` as JSON; return its `verdict` if it's one of the three allowed strings, else `"ok"`.
+   - Any thrown error, non-OK response, or malformed JSON → return `"ok"` (fail open).
 
-### Out of scope
-- No changes to Scenarios 1 & 2 (data, prompts, or icons).
-- No new Quick Reads authored; only remapping existing ones.
-- No design token or layout changes.
+3. **Wire into the `chat` branch**, immediately before the existing streaming fetch:
+   - Look at `messages[messages.length - 1]`.
+   - If it exists AND `role === "user"`, `await classifyMessage(last.content, scenarioId)`.
+   - If verdict !== `"ok"`, return:
+     ```
+     new Response(JSON.stringify({ guardrail: verdict }), {
+       status: 200,
+       headers: { ...corsHeaders, "Content-Type": "application/json" },
+     })
+     ```
+   - Otherwise (verdict `"ok"`, or last message not from user — e.g. the initial opening turn where `messages` is `[]`) fall through to the existing streaming call unchanged.
 
-### Note
-The user request only listed steps 1–3. Steps 4 and 5 are included because without them the new scenarios would 500 on the first chat turn (no system prompt) and crash the feedback screen (undefined `goDeeper`). If you want these deferred, remove them from the plan before approving.
+## Not changing
+
+- Feedback mode.
+- Scenario prompts, streaming pipeline, error handling for the roleplay model.
+- Client (`src/components/Chat.tsx`).
+
+## Note for the user (not part of this change)
+
+The current client (`Chat.tsx`) reads every 2xx response as an SSE stream. When the guardrail returns `{ guardrail: "..." }` as JSON, the client will silently show an empty assistant turn (no crash, but no user-visible message explaining the block). If you want the block to actually surface as a toast or in-chat notice ("That message is off-topic for this scenario — try again."), that needs a small follow-up in `Chat.tsx`. Say the word and I'll add it in a follow-up plan.
