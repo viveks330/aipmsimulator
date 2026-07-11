@@ -1,0 +1,2 @@
+revoke execute on function public.check_and_log_usage(text, text, int, int, int) from public, anon, authenticated;
+grant execute on function public.check_and_log_usage(text, text, int, int, int) to service_role;
