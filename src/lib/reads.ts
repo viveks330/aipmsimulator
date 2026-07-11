@@ -1,7 +1,7 @@
 import { ScenarioId } from "./scenarios";
 
-export type ReadSlug = "rag" | "evals" | "discovery";
-export type ReadIconKey = "rag" | "evals" | "discovery";
+export type ReadSlug = "rag" | "evals" | "economics" | "safety" | "adoption";
+export type ReadIconKey = "rag" | "evals" | "economics" | "safety" | "adoption";
 
 export interface ReadSection {
   heading: string;
