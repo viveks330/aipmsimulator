@@ -1,25 +1,42 @@
-## What's actually happening
+## Goal
 
-The "Connection error." toast in the chat screen comes from a single `catch` block in `src/components/Chat.tsx` around the `fetch` to the edge function. It fires whenever the browser's `fetch` itself throws — typically transient network blips, an extension/ad-blocker intercepting the request, or the tab losing focus/being backgrounded during the initial stream. The edge function is healthy (verified end-to-end from the preview: 200 with a valid SSE stream, opening scene rendered correctly), so this is a client-side resilience gap, not a backend bug.
+Protect the chat edge function from runaway AI credit usage by adding per-IP rate limits, a global daily cap, and a manual kill-switch. Users are anonymous, so identify them by SHA-256-hashed IP (salted).
 
-Two problems with today's behavior:
-1. Every thrown error becomes the same opaque "Connection error." — no signal about what went wrong or whether it's safe to retry.
-2. There's no retry. A single transient blip leaves the user stuck staring at the toast with no way forward except leaving the scenario.
+## 1. Database migration
 
-## Fix (frontend only, `src/components/Chat.tsx`)
+Create `public.api_usage` table:
+- `id uuid pk`, `ip_hash text`, `mode text`, `created_at timestamptz`
+- Two indexes: on `created_at`, and composite on `(ip_hash, created_at)`
+- `GRANT ALL ON public.api_usage TO service_role` (edge function only; no anon/authenticated grants)
+- Enable RLS with no policies (locked to service role)
 
-1. **Distinguish error types in the catch.** Log the underlying error and pick a clearer message: offline (`!navigator.onLine`) → "You appear to be offline."; abort → silent; anything else → "Couldn't reach the characters. Check your connection and try again."
+Create `public.check_and_log_usage(p_ip_hash, p_mode, p_ip_hour_limit, p_ip_day_limit, p_global_day_cap) returns text` as `security definer`, exactly as specified — atomically checks global daily cap → per-IP hour → per-IP day, inserts a row if all pass, and returns `'at_capacity' | 'rate_limited' | 'ok'`.
 
-2. **One automatic silent retry on the initial opening turn only** (history is empty). If the retry also fails, surface the toast plus an inline "Retry" affordance.
+## 2. Edge function `supabase/functions/chat/index.ts`
 
-3. **Inline retry UI when a stream fails mid-scenario.** Add a lightweight state `lastError: { history: ApiMsg[] } | null`. On failure, render a small inline block above the input: "Couldn't reach the characters. [Retry]". Clicking Retry calls `runStream(lastError.history)` again. Sending a new message also clears it.
+At the very top of the request handler, before the guardrail classifier and before any AI gateway call, for BOTH `chat` and `feedback` modes:
 
-4. **Handle non-2xx more explicitly.** Today `!resp.ok` shows a generic toast unless it's 429/402. Add a fallback that reads the JSON `error` field when present so real backend messages (e.g. "AI gateway error") surface instead of the generic string.
+- Constants:
+  - `KILL_SWITCH = Deno.env.get("KILL_SWITCH") === "on"`
+  - `IP_HOURLY_LIMIT = 60`
+  - `IP_DAILY_LIMIT = 150`
+  - `GLOBAL_DAILY_CAP = 1000`
 
-No changes to the edge function, guardrail logic, scenarios, or feedback flow.
+- Flow:
+  1. If `KILL_SWITCH`, return 503 `{ error: "at_capacity" }`.
+  2. Extract client IP: first entry of `x-forwarded-for`, else `x-real-ip`, else `"unknown"`.
+  3. Hash IP with Web Crypto SHA-256, salted with `Deno.env.get("RATE_LIMIT_SALT")` (fallback constant string). Raw IPs never stored.
+  4. Create a service-role Supabase client (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`).
+  5. `supabase.rpc("check_and_log_usage", { p_ip_hash, p_mode: mode, p_ip_hour_limit, p_ip_day_limit, p_global_day_cap })`.
+  6. Verdict:
+     - `"at_capacity"` → 503 `{ error: "at_capacity" }`
+     - `"rate_limited"` → 429 `{ error: "rate_limited" }`
+     - `"ok"` or RPC error → fail open, continue to existing guardrail + generation flow.
+
+All new responses include existing `corsHeaders` and `Content-Type: application/json`.
 
 ## Out of scope
 
-- No backend changes.
-- No new dependencies.
-- Not changing the streaming protocol or the guardrail JSON short-circuit.
+- No frontend changes (the chat client's existing 429/402 handling already covers these responses gracefully).
+- Guardrail logic, scenarios, feedback prompts unchanged.
+- No new secret is required now; `RATE_LIMIT_SALT` uses a fallback if unset. Optional to add later via `add_secret` for stronger hashing.
