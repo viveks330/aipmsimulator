@@ -287,6 +287,20 @@ Deno.serve(async (req) => {
         scenarioId === 3 ? SCENARIO_3_PROMPT :
         scenarioId === 2 ? SCENARIO_2_PROMPT :
         SCENARIO_1_PROMPT;
+
+      const lastMessage = Array.isArray(messages) && messages.length > 0
+        ? messages[messages.length - 1]
+        : null;
+      if (lastMessage && lastMessage.role === "user" && typeof lastMessage.content === "string") {
+        const verdict = await classifyMessage(lastMessage.content, scenarioId);
+        if (verdict !== "ok") {
+          return new Response(JSON.stringify({ guardrail: verdict }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
+
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
