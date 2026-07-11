@@ -95,15 +95,37 @@ export default function Chat({
       });
 
       if (!resp.ok || !resp.body) {
+        // Try to parse a JSON error body once so we can branch on shape.
+        let errBody: { error?: string } | null = null;
+        try { errBody = await resp.clone().json(); } catch { /* not JSON */ }
+
+        // New backend signals — calm inline notice, no toast, no red retry banner.
+        if (resp.status === 429 && errBody?.error === "rate_limited") {
+          const pruned = [...history];
+          if (pruned.length && pruned[pruned.length - 1].role === "user") pruned.pop();
+          setApiMessages(pruned);
+          setStreamingText("");
+          setStreaming(false);
+          setGuardrailBanner(null);
+          setHardStop({ kind: "rate_limited" });
+          return;
+        }
+        if (resp.status === 503 && errBody?.error === "at_capacity") {
+          const pruned = [...history];
+          if (pruned.length && pruned[pruned.length - 1].role === "user") pruned.pop();
+          setApiMessages(pruned);
+          setStreamingText("");
+          setStreaming(false);
+          setGuardrailBanner(null);
+          setHardStop({ kind: "at_capacity" });
+          return;
+        }
+
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
         else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
         else {
-          // Try to surface a real backend message if one is provided.
           let msg = "The characters didn't respond. Try again.";
-          try {
-            const data = await resp.clone().json();
-            if (data?.error && typeof data.error === "string") msg = data.error;
-          } catch { /* not JSON */ }
+          if (errBody?.error && typeof errBody.error === "string") msg = errBody.error;
           toast.error(msg);
         }
         setStreaming(false);
