@@ -39,6 +39,7 @@ export default function Chat({
   const [offTopicStrikes, setOffTopicStrikes] = useState(0);
   const [guardrailBanner, setGuardrailBanner] = useState<GuardrailBanner>(null);
   const [hardStop, setHardStop] = useState<HardStop>(null);
+  const [lastError, setLastError] = useState<{ history: ApiMsg[]; message: string } | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
 
@@ -78,9 +79,10 @@ export default function Chat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function runStream(history: ApiMsg[]) {
+  async function runStream(history: ApiMsg[], isRetry = false) {
     setStreaming(true);
     setStreamingText("");
+    setLastError(null);
     let buffer = "";
     try {
       const resp = await fetch(CHAT_URL, {
@@ -95,8 +97,17 @@ export default function Chat({
       if (!resp.ok || !resp.body) {
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
         else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
-        else toast.error("The characters didn't respond. Try again.");
+        else {
+          // Try to surface a real backend message if one is provided.
+          let msg = "The characters didn't respond. Try again.";
+          try {
+            const data = await resp.clone().json();
+            if (data?.error && typeof data.error === "string") msg = data.error;
+          } catch { /* not JSON */ }
+          toast.error(msg);
+        }
         setStreaming(false);
+        setLastError({ history, message: "Couldn't reach the characters." });
         return;
       }
 
@@ -167,9 +178,26 @@ export default function Chat({
         }
       }
     } catch (e) {
-      console.error(e);
-      toast.error("Connection error.");
+      console.error("chat stream error", e);
+      const isAbort = e instanceof DOMException && e.name === "AbortError";
+      if (isAbort) {
+        setStreaming(false);
+        return;
+      }
+      // Silent one-shot retry for the very first opening turn — transient blips shouldn't
+      // greet the user with an error before the scene has even loaded.
+      if (!isRetry && history.length === 0) {
+        setStreaming(false);
+        await new Promise((r) => setTimeout(r, 600));
+        return runStream(history, true);
+      }
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const msg = offline
+        ? "You appear to be offline."
+        : "Couldn't reach the characters. Check your connection and try again.";
+      toast.error(msg);
       setStreaming(false);
+      setLastError({ history, message: msg });
       return;
     }
 
@@ -199,6 +227,7 @@ export default function Chat({
     setHardStop(null);
     setCompleted(false);
     setInput("");
+    setLastError(null);
     startedRef.current = true; // block the mount effect from double-firing
     void runStream([]);
   }
@@ -207,8 +236,9 @@ export default function Chat({
     const text = input.trim();
     if (!text || streaming || completed || hardStop) return;
     setInput("");
-    // Sending a new message clears any lingering off-topic banner.
+    // Sending a new message clears any lingering off-topic banner or retry prompt.
     setGuardrailBanner(null);
+    setLastError(null);
     const newHistory: ApiMsg[] = [...apiMessages, { role: "user", content: text }];
     setApiMessages(newHistory);
     await runStream(newHistory);
@@ -262,6 +292,18 @@ export default function Chat({
 
       <div className="shrink-0 border-t border-white/5 bg-background/90 backdrop-blur">
         <div className="mx-auto max-w-3xl px-4 py-4 md:px-6">
+          {lastError && !hardStop && !streaming && (
+            <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3 text-sm text-red-100">
+              <div className="flex-1 leading-relaxed">{lastError.message}</div>
+              <button
+                onClick={() => void runStream(lastError.history, true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-1.5 text-xs font-medium text-red-100 transition-colors hover:bg-red-400/20"
+              >
+                <RotateCcw size={12} />
+                Retry
+              </button>
+            </div>
+          )}
           {guardrailBanner && !hardStop && (
             <div className="mb-3 flex animate-fade-in items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-100">
               <div className="flex-1 leading-relaxed">
