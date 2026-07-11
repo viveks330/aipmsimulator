@@ -39,6 +39,7 @@ export default function Chat({
   const [offTopicStrikes, setOffTopicStrikes] = useState(0);
   const [guardrailBanner, setGuardrailBanner] = useState<GuardrailBanner>(null);
   const [hardStop, setHardStop] = useState<HardStop>(null);
+  const [lastError, setLastError] = useState<{ history: ApiMsg[]; message: string } | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
 
