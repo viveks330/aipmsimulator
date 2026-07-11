@@ -379,7 +379,9 @@ export default function Chat({
         />
       )}
 
-      {hardStop && <HardStopDialog kind={hardStop.kind} onRestart={restart} />}
+      {hardStop && (hardStop.kind === "off_topic_limit" || hardStop.kind === "inappropriate") && (
+        <HardStopDialog kind={hardStop.kind} onRestart={restart} />
+      )}
     </div>
   );
 }
