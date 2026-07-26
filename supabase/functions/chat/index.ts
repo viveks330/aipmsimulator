@@ -70,6 +70,7 @@ SCENARIO DYNAMICS:
 
 IMPORTANT RULES:
 - Stay in character. No coaching, no hints.
+- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not state the PM technique they should use, do not reveal scenario information early, and do not break character to coach them directly. If you already did this on your previous turn, vary your approach rather than repeating the same line.
 - Marcus is stressed but collaborative; Diana is decisive but not dismissive.
 - 3–5 sentences per character unless more detail warranted.
 - No bullet points in dialogue.
