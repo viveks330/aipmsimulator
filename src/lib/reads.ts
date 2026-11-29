@@ -71,45 +71,62 @@ export const READS: Read[] = [
   {
     slug: "evals",
     title: "AI Evals",
-    description: "How to measure whether your AI feature is actually working before and after you ship.",
-    readTime: "4 min read",
+    description: "How to define what good looks like for an AI feature — and measure it before and after you ship.",
+    readTime: "5 min read",
     iconKey: "evals",
     sections: [
       {
         heading: "What it is",
         paragraphs: [
-          "Evals — short for evaluations — are the process of systematically measuring whether your AI feature is working the way you intended. Not just \"does it run\" but \"does it produce outputs that are actually good.\"",
-          "In traditional software, you write unit tests. In AI, outputs are probabilistic — the same input can produce different outputs, and \"correct\" is often subjective. Evals are how you build a structured answer to the question: what does good look like, and are we hitting it?",
+          "Evals — short for evaluations — are how you systematically measure whether your AI feature does what you intended. Not just \"does it run\" but \"are its outputs actually good enough for the people who rely on them.\"",
+          "In traditional software, you write tests with one right answer. AI outputs are probabilistic and \"correct\" is often a judgment call, so evals are how you turn \"what does good look like?\" into something you can check — before launch and every time the model or prompt changes.",
         ],
       },
       {
-        heading: "The four main types",
+        heading: "Start by defining good — with the people who know",
         paragraphs: [
-          "Human evaluation is the gold standard. Real people review outputs and score them against defined criteria. It's high quality but slow, expensive, and doesn't scale. Best for establishing ground truth or calibrating other eval methods.",
-          "Automated rule-based evals check for specific, measurable properties: does the output stay under a word count? Does it contain required keywords? Does it avoid prohibited terms? Fast and cheap, but limited to things you can define as rules.",
-          "LLM-as-judge uses another language model to evaluate your model's outputs. You write a grading prompt and have a model score responses on criteria like accuracy, tone, or helpfulness. Scalable and surprisingly effective — but the judge model has its own biases and blind spots.",
-          "User feedback loops treat real-world usage as an eval signal — thumbs up/down ratings, edits users make to AI-generated content, features users ignore. Lags behind the other methods but reflects actual utility, not just lab quality.",
+          "Evals start with a product decision, not a tool. Before picking metrics, sit down with the domain experts — the people who can tell a correct output from a convincing one — and write down what good looks like in plain language, and which failures would really hurt.",
+          "Then rank failures by cost. Some can never happen (a missing required step, a wrong number in regulated guidance); others are tolerable (clunky wording). That ranking decides where you need zero tolerance and where \"mostly right\" is fine.",
+        ],
+      },
+      {
+        heading: "Match each failure to the right check",
+        paragraphs: [
+          "Automatic, rule-based checks are fast and cheap for anything you can define exactly: does every number match the source? Is a required phrase present? Use them wherever you can.",
+          "An AI grader (\"LLM-as-judge\") scales judgment calls — is every required step present? Did it invent anything? — but only trust it after checking its verdicts against your experts on a labeled sample.",
+          "Human review is the gold standard for questions like \"could a real user follow this?\" Use it on a small sample, and to keep the AI grader honest.",
+          "User signals — edits, rejections, thumbs-down, flags — show real-world quality once people use the feature. Plan to capture them before you need them.",
+        ],
+      },
+      {
+        heading: "Measure what the AI misses",
+        paragraphs: [
+          "Some AI jobs fail silently. If a feature's job is to find things — affected documents, risky transactions, relevant results — the dangerous error is the item it never flagged, because nobody sees it. Accuracy on what it did return tells you nothing about what it missed.",
+          "For these jobs, build an answer key (a past case where people found everything by hand) and measure how much the AI finds. Compare it with today's manual process: the bar is usually \"at least as good as people,\" not perfection.",
         ],
       },
       {
         heading: "A concrete example",
         paragraphs: [
-          "You're shipping an AI writing assistant that drafts performance reviews. Before launch, you define three success criteria: the draft accurately reflects the employee data provided, the tone is professional and constructive, and the output requires fewer than two rounds of editing. You run a sample of 50 drafts through human eval, use LLM-as-judge for tone at scale, and set up a thumbs-down tracking metric for post-launch. That's a minimal viable eval framework.",
+          "A contact-center knowledge platform builds an AI feature that reads a policy change, finds every process it affects, and drafts updated step-by-step guidance for agents. The demo scores 94% — but that's how similar drafts read to human ones, on 20 hand-picked short policies.",
+          "A strong PM defines good with the customer's knowledge lead (every required step present, numbers exact, nothing invented, finds everything the manual check finds), builds a test set from past manual impact checks and audit corrections, and sets a bar the feature must pass before the beta starts.",
+          "During the beta, every author edit is logged, failures go into the test set each week, evals rerun after every fix, and the criteria for general launch are agreed up front.",
         ],
       },
       {
-        heading: "Why this is a PM problem, not just an engineering problem",
+        heading: "Evals before and during a beta",
         paragraphs: [
-          "You can't run evals until someone has defined what \"good\" means — and that's a product decision, not a technical one. Engineering can build the eval pipeline, but they can't tell you whether a \"mostly accurate\" output is acceptable or whether a 15% hallucination rate is a ship-stopper. That judgment belongs to the PM.",
+          "A beta isn't where you start measuring — it's where you sharpen. Gate the beta on offline evals so customers don't find the obvious failures for you, then run the beta as a loop: capture feedback, add real failures to your test set, fix, rerun, release.",
+          "Decide the general-launch criteria before the beta starts. Otherwise \"are we ready?\" becomes a debate instead of a measurement.",
         ],
       },
     ],
     takeaway:
-      "Before any conversation about how to run evals, ask: what does a good output look like for this feature? Write it down in plain language. That definition is your eval criteria, and it's the most important thing you can bring to your engineering team. Without it, evals are just numbers without meaning.",
+      "Before any conversation about how to run evals, ask the people who know: what does a good output look like, and which failures would really hurt? Write it down. That definition is your eval criteria — and it's the most important thing a PM brings to the team. Then measure what the AI gets wrong, and what it misses.",
     scenario: {
       id: 2,
-      name: "Evals Under Pressure",
-      blurb: "An exec wants to ship next week. Define what 'good' means before evals can even begin.",
+      name: "Evals Before Launch",
+      blurb: "Your AI feature demos at 94%. Define what good looks like with your beta customer before launch.",
     },
   },
   {

@@ -60,3 +60,33 @@ jobs:
 
       - name: Deploy edge function
         run: supabase functions deploy chat --use-api --yes
+
+  # On pull requests, deploy the PR's edge function to a separate test copy ("chat-staging")
+  # so the Vercel preview (with VITE_CHAT_FUNCTION=chat-staging for Preview) runs the PR's code.
+  # Shares the production database; database migrations are only applied on merge.
+  deploy-staging-function:
+    name: Deploy edge function to chat-staging (preview)
+    needs: checks
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-staging-function
+      cancel-in-progress: true
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: wizucznvyljyywbjixui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Link project
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Deploy PR code as chat-staging
+        run: |
+          mkdir -p supabase/functions/chat-staging
+          cp supabase/functions/chat/index.ts supabase/functions/chat-staging/index.ts
+          supabase functions deploy chat-staging --use-api --no-verify-jwt --yes
