@@ -506,6 +506,9 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Health check for uptime monitoring: no AI call, no database write.
+    if (mode === "health") return jsonResponse({ ok: true });
+
     // Debrief ratings: no AI call, so they skip the AI usage limits below.
     if (mode === "rate") return await handleRate(body, req);
 
