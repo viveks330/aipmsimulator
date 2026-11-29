@@ -2,12 +2,7 @@ import { useEffect, useState } from "react";
 import { Scenario } from "@/lib/scenarios";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-interface Feedback {
-  did_well: string[];
-  improve: string[];
-  expert_approach: string;
-}
+import { Feedback, formatDebrief } from "@/lib/debrief";
 
 interface ApiMsg { role: "user" | "assistant"; content: string }
 
@@ -24,6 +19,19 @@ export default function FeedbackScreen({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phaseIdx, setPhaseIdx] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const copyDebrief = async () => {
+    if (!feedback) return;
+    try {
+      await navigator.clipboard.writeText(formatDebrief(scenario.title, feedback));
+      setCopied(true);
+      toast.success("Debrief copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Couldn't copy — try selecting the text instead.");
+    }
+  };
 
   useEffect(() => {
     const t = setInterval(() => setPhaseIdx(i => (i + 1) % LOADING_PHRASES.length), 2000);
@@ -169,6 +177,14 @@ export default function FeedbackScreen({
         })()}
 
         <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          {feedback && (
+            <button
+              onClick={copyDebrief}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.06] sm:mr-auto"
+            >
+              {copied ? "Copied ✓" : "Copy Debrief"}
+            </button>
+          )}
           <button
             onClick={onRetry}
             className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.06]"
