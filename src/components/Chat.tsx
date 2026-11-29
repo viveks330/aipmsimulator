@@ -122,7 +122,7 @@ export default function Chat({
         }
 
         if (resp.status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
-        else if (resp.status === 402) toast.error("AI credits exhausted. Add funds in Settings → Workspace → Usage.");
+        else if (resp.status === 402) toast.error("The AI service is unavailable right now. Please try again later.");
         else {
           let msg = "The characters didn't respond. Try again.";
           if (errBody?.error && typeof errBody.error === "string") msg = errBody.error;

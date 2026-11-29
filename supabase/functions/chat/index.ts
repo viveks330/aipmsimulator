@@ -1,4 +1,9 @@
-// Edge function: roleplay chat + feedback via Lovable AI Gateway
+// Edge function: roleplay chat + feedback via the Google Gemini API
+// (OpenAI-compatible endpoint). Models are overridable with Supabase secrets.
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const CHAT_MODEL = Deno.env.get("GEMINI_CHAT_MODEL") || "gemini-3.8-flash";
+const FEEDBACK_MODEL = Deno.env.get("GEMINI_FEEDBACK_MODEL") || "gemini-4-hydrogen";
+const GUARDRAIL_MODEL = Deno.env.get("GEMINI_GUARDRAIL_MODEL") || "gemini-3.5-flash-lite";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -240,19 +245,22 @@ async function classifyMessage(
   }
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) return "ok";
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) return "ok";
     const topic = SCENARIO_TOPICS[scenarioId] ?? "AI product management.";
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const resp = await fetch(GEMINI_URL, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${GEMINI_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-lite",
+        model: GUARDRAIL_MODEL,
         stream: false,
-        max_tokens: 20,
+        // Newer Gemini models "think" before answering; keep that minimal and leave
+        // headroom so the short JSON verdict isn't cut off (which would fail open).
+        reasoning_effort: "low",
+        max_tokens: 300,
         messages: [
           { role: "system", content: CLASSIFIER_SYSTEM_PROMPT },
           {
@@ -262,10 +270,16 @@ async function classifyMessage(
         ],
       }),
     });
-    if (!resp.ok) return "ok";
+    if (!resp.ok) {
+      console.error("guardrail classifier error", resp.status, await resp.text().catch(() => ""));
+      return "ok";
+    }
     const data = await resp.json();
     const content: string | undefined = data?.choices?.[0]?.message?.content;
-    if (!content) return "ok";
+    if (!content) {
+      console.warn("guardrail classifier returned no content");
+      return "ok";
+    }
     const match = content.match(/\{[\s\S]*\}/);
     if (!match) return "ok";
     const parsed = JSON.parse(match[0]);
@@ -477,8 +491,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const { mode, scenarioId, messages } = body;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY not configured");
 
     const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
     const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
@@ -491,6 +505,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Health check for uptime monitoring: no AI call, no database write.
+    if (mode === "health") return jsonResponse({ ok: true });
 
     // Debrief ratings: no AI call, so they skip the AI usage limits below.
     if (mode === "rate") return await handleRate(body, req);
@@ -539,15 +556,22 @@ Deno.serve(async (req) => {
 
       }
 
-      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const resp = await fetch(GEMINI_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [{ role: "system", content: systemPrompt }, ...messages],
+          model: CHAT_MODEL,
+          // Gemini needs at least one user turn, and the conversation should start
+          // with one: the opener request has no history, and later histories begin
+          // with the characters' opening. This hidden kickoff turn covers both.
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: "Begin the scenario." },
+            ...messages,
+          ],
           stream: true,
         }),
       });
@@ -560,12 +584,12 @@ Deno.serve(async (req) => {
           });
         if (resp.status === 402)
           return new Response(
-            JSON.stringify({ error: "Lovable AI credits exhausted. Add funds in Settings → Workspace → Usage." }),
+            JSON.stringify({ error: "The AI service is unavailable right now. Please try again later." }),
             { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
           );
         const t = await resp.text();
-        console.error("AI gateway error", resp.status, t);
-        return new Response(JSON.stringify({ error: "AI gateway error" }), {
+        console.error("Gemini chat error", resp.status, t);
+        return new Response(JSON.stringify({ error: "AI service error" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -583,14 +607,14 @@ Deno.serve(async (req) => {
         )
         .join("\n\n");
 
-      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const resp = await fetch(GEMINI_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-pro",
+          model: FEEDBACK_MODEL,
           messages: [
             { role: "system", content: FEEDBACK_PROMPT },
             { role: "user", content: `Transcript:\n\n${transcript}` },
@@ -641,7 +665,7 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         const t = await resp.text();
-        console.error("Feedback gateway error", resp.status, t);
+        console.error("Gemini feedback error", resp.status, t);
         return new Response(JSON.stringify({ error: "Feedback generation failed" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
