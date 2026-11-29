@@ -103,6 +103,7 @@ Runs on the user's latest message **before** generating a reply, so flagged mess
 ### Database
 
 - Table `public.guardrail_events` — one row per flag: `scenario_id`, `category`, `created_at` (no raw message stored, for privacy). Use it to monitor abuse rates and tune false positives.
+- Table `public.feedback_reports` — user ratings of AI output (`kind = 'debrief_rating'` today). Each row stores the 👍/👎, an optional note (≤1000 chars), the debrief that was rated and the conversation transcript, plus the salted `ip_hash`. **Unlike the tables above, this one keeps the user's own words** so a bad debrief can be reproduced. Written only by the edge function's `rate` mode (service role; RLS on, no public policies). Ratings skip the AI usage limits (no AI call) but are blocked by `KILL_SWITCH`. Inputs are validated and size-capped server-side.
 
 ---
 
@@ -142,7 +143,7 @@ Remember to restore production values (`60` / `150` / `1000`, `KILL_SWITCH` unse
 
 - Edge function: `supabase/functions/chat/index.ts` — rate-limit check, kill-switch, IP hashing, guardrail classifier + blocklist, `SCENARIO_TOPICS`.
 
-- Postgres: `check_and_log_usage()` function; tables `api_usage`, `guardrail_events`.
+- Postgres: `check_and_log_usage()` function; tables `api_usage`, `guardrail_events`, `feedback_reports`.
 
 - Frontend: roleplay chat component — `OFF_TOPIC_LIMIT`, warning/hard-stop/at-capacity/rate-limit UI.
 

@@ -375,11 +375,108 @@ async function checkAndLogUsage(
   }
 }
 
+// --- Debrief ratings (W2-3) ---
+// Two steps: the thumbs up/down is saved immediately (returns an id), then an
+// optional note can be attached once. Writes use the service role; the table
+// has RLS with no policies. Ratings don't count against the AI usage limits.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_COMMENT_CHARS = 1000;
+const MAX_TRANSCRIPT_MSGS = 80;
+const MAX_TEXT_CHARS = 4000;
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function cleanStrings(v: unknown, max: number): string[] {
+  return Array.isArray(v)
+    ? v.filter((x) => typeof x === "string").slice(0, 10).map((x) => x.slice(0, max))
+    : [];
+}
+
+async function handleRate(body: Record<string, unknown>, req: Request): Promise<Response> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return jsonResponse({ error: "not_configured" }, 500);
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    "Content-Type": "application/json",
+  };
+
+  const comment =
+    typeof body.comment === "string" ? body.comment.trim().slice(0, MAX_COMMENT_CHARS) : "";
+
+  // Step 2: attach a note to a rating saved earlier. Only fills an empty comment.
+  if (body.reportId !== undefined) {
+    const id = body.reportId;
+    if (typeof id !== "string" || !UUID_RE.test(id) || !comment) {
+      return jsonResponse({ error: "invalid_request" }, 400);
+    }
+    const resp = await fetch(
+      `${url}/rest/v1/feedback_reports?id=eq.${id}&kind=eq.debrief_rating&comment=is.null`,
+      { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ comment }) },
+    );
+    if (!resp.ok) {
+      console.error("rating comment failed", resp.status, await resp.text().catch(() => ""));
+      return jsonResponse({ error: "save_failed" }, 500);
+    }
+    return jsonResponse({ ok: true });
+  }
+
+  // Step 1: save the rating with the debrief and conversation it refers to.
+  const scenarioId = body.scenarioId;
+  const rating = body.rating;
+  if (
+    typeof scenarioId !== "number" || !Number.isInteger(scenarioId) || scenarioId < 1 || scenarioId > 100 ||
+    (rating !== "up" && rating !== "down")
+  ) {
+    return jsonResponse({ error: "invalid_request" }, 400);
+  }
+
+  const d = (body.debrief && typeof body.debrief === "object" ? body.debrief : {}) as Record<string, unknown>;
+  const debrief = {
+    did_well: cleanStrings(d.did_well, MAX_TEXT_CHARS),
+    improve: cleanStrings(d.improve, MAX_TEXT_CHARS),
+    expert_approach: typeof d.expert_approach === "string" ? d.expert_approach.slice(0, MAX_TEXT_CHARS) : "",
+  };
+
+  const transcript = (Array.isArray(body.messages) ? body.messages : [])
+    .filter((m): m is { role: unknown; content: string } =>
+      !!m && typeof m === "object" && typeof (m as { content?: unknown }).content === "string")
+    .slice(-MAX_TRANSCRIPT_MSGS)
+    .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.slice(0, MAX_TEXT_CHARS) }));
+
+  const resp = await fetch(`${url}/rest/v1/feedback_reports?select=id`, {
+    method: "POST",
+    headers: { ...headers, Prefer: "return=representation" },
+    body: JSON.stringify({
+      kind: "debrief_rating",
+      scenario_id: scenarioId,
+      rating,
+      comment: comment || null,
+      debrief,
+      transcript,
+      ip_hash: await hashIp(getClientIp(req)),
+    }),
+  });
+  if (!resp.ok) {
+    console.error("rating insert failed", resp.status, await resp.text().catch(() => ""));
+    return jsonResponse({ error: "save_failed" }, 500);
+  }
+  const rows = await resp.json().catch(() => []);
+  return jsonResponse({ id: rows?.[0]?.id ?? null });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { mode, scenarioId, messages } = await req.json();
+    const body = await req.json();
+    const { mode, scenarioId, messages } = body;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
@@ -394,6 +491,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Debrief ratings: no AI call, so they skip the AI usage limits below.
+    if (mode === "rate") return await handleRate(body, req);
 
     // Per-IP + global rate limiting (applies to both chat and feedback).
     if (mode === "chat" || mode === "feedback") {
