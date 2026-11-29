@@ -3,8 +3,11 @@ import ReactMarkdown from "react-markdown";
 import { LogOut, RotateCcw } from "lucide-react";
 import { Scenario, Character } from "@/lib/scenarios";
 import { toast } from "sonner";
+import EvidenceCard from "@/components/EvidenceCard";
+import { extractEvidence, type EvidenceCard as EvidenceCardData } from "@/lib/evidence";
+import { CHAT_FUNCTION } from "@/lib/backend";
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${CHAT_FUNCTION}`;
 const PUBLISHABLE = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const MAX_TURNS = 12;
 const OFF_TOPIC_LIMIT = 3;
@@ -15,9 +18,10 @@ interface ApiMsg { role: Role; content: string }
 
 interface DisplayBlock {
   id: string;
-  kind: "user" | "character" | "scene";
+  kind: "user" | "character" | "scene" | "evidence";
   character?: Character;
   text: string;
+  card?: EvidenceCardData;
 }
 
 type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
@@ -50,18 +54,30 @@ export default function Chat({
     const blocks: DisplayBlock[] = [
       { id: "scene", kind: "scene", text: scenario.openingScene },
     ];
+    const shown = new Set<string>();
+    // A character's text, followed by any evidence cards they put on the table (each card once).
+    const pushCharacter = (key: string, character: Character, raw: string) => {
+      const { text, ids } = extractEvidence(raw);
+      if (text) blocks.push({ id: key, kind: "character", character, text });
+      ids.forEach((evId) => {
+        const card = scenario.evidence?.[evId];
+        if (!card || shown.has(evId)) return;
+        shown.add(evId);
+        blocks.push({ id: `${key}-ev-${evId}`, kind: "evidence", character, text: "", card });
+      });
+    };
     apiMessages.forEach((m, idx) => {
       if (m.role === "user") {
         blocks.push({ id: `u-${idx}`, kind: "user", text: m.content });
       } else {
         parseAssistant(m.content, scenario.characters).forEach((p, i) =>
-          blocks.push({ id: `a-${idx}-${i}`, kind: "character", character: p.character, text: p.text }),
+          pushCharacter(`a-${idx}-${i}`, p.character, p.text),
         );
       }
     });
     if (streamingText) {
       parseAssistant(streamingText, scenario.characters).forEach((p, i) =>
-        blocks.push({ id: `live-${i}`, kind: "character", character: p.character, text: p.text }),
+        pushCharacter(`live-${i}`, p.character, p.text),
       );
     }
     return blocks;
@@ -299,6 +315,7 @@ export default function Chat({
           {displayBlocks.map((b) => {
             if (b.kind === "scene") return <SceneBlock key={b.id} text={b.text} />;
             if (b.kind === "user") return <UserMsg key={b.id} text={b.text} />;
+            if (b.kind === "evidence") return <EvidenceCard key={b.id} card={b.card!} sharedBy={b.character!.name} />;
             return <CharacterMsg key={b.id} character={b.character!} text={b.text} />;
           })}
           {streaming && !streamingText && (

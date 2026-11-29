@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { CHAT_FUNCTION } from "@/lib/backend";
 import { toast } from "sonner";
 import { Feedback } from "@/lib/debrief";
 
@@ -27,7 +28,7 @@ export default function DebriefRating({
     setSaving(true);
     setRating(value);
     try {
-      const { data, error } = await supabase.functions.invoke("chat", {
+      const { data, error } = await supabase.functions.invoke(CHAT_FUNCTION, {
         body: { mode: "rate", scenarioId, rating: value, debrief: feedback, messages: transcript },
       });
       if (error) throw error;
@@ -46,7 +47,7 @@ export default function DebriefRating({
     if (!text || !reportId || saving) return;
     setSaving(true);
     try {
-      const { error } = await supabase.functions.invoke("chat", {
+      const { error } = await supabase.functions.invoke(CHAT_FUNCTION, {
         body: { mode: "rate", reportId, comment: text },
       });
       if (error) throw error;

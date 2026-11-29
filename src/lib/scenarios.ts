@@ -1,3 +1,5 @@
+import type { EvidenceCard } from "./evidence";
+
 export type ScenarioId = 1 | 2 | 3 | 4 | 5;
 
 export interface Character {
@@ -21,6 +23,8 @@ export interface Scenario {
   characters: Character[];
   openingScene: string;
   iconKey: "rag" | "evals" | "economics" | "safety" | "adoption";
+  /** Artifacts characters can show during the conversation, keyed by marker id. */
+  evidence?: Record<string, EvidenceCard>;
 }
 
 export const SCENARIOS: Scenario[] = [
@@ -65,37 +69,80 @@ export const SCENARIOS: Scenario[] = [
     id: 2,
     code: "SCENARIO 02",
     iconKey: "evals",
-    title: "Evals Under Pressure",
+    title: "Evals Before Launch",
     shortDescription:
-      "Two weeks to ship an LLM feature with no evals defined. Build the quality framework before time runs out.",
+      "Your AI feature demos at 94%, and a bank's compliance team wants your quality bar before they'll join the beta. Define what good looks like — before launch.",
     difficulty: "Intermediate",
-    time: "~10 min",
+    time: "~8 min",
     situation: [
-      "Your team is two weeks away from shipping a major LLM-powered writing assistant feature. Marketing has announced it. Leadership is excited. The only problem: your engineering lead just flagged that no one has defined what \"good\" actually looks like for this feature, and there are no evals in place.",
-      "You've just been pulled into an unplanned meeting. Your engineering lead wants to delay. Your VP wants to ship. And you're sitting in the middle with no framework yet for how to measure whether this feature is actually working.",
+      "You're the PM for Change Assist, a new AI feature in Pathwise — a knowledge platform contact centers use to guide agents step by step through customer calls. When something changes (a policy, a regulation, a product or a process), authors upload the change document. Change Assist then does two jobs: it finds existing guidance affected by the change, and it drafts updated step-by-step guidance for agents.",
+      "Today both jobs are manual: content owners spend days searching the library and rewriting processes by hand. Change Assist works well in internal demos. A beta with three clients starts in two weeks, and general launch is planned for the Pathwise customer conference in ten weeks.",
+      "Your first beta customer is Harbor Bank. Their compliance team will only approve the beta once they know your quality bar, how you'll measure it, and what happens when the AI gets something wrong. You're meeting your ML lead and the bank's Head of Knowledge to agree on it.",
     ],
-    role: "Senior PM, AI Products",
-    goal: "Define success criteria for the feature, align on a minimum viable eval approach, and reach an agreement on whether — and how — to ship in two weeks.",
+    role: "Senior PM, AI Features",
+    goal: "Agree with your beta customer what \"good\" means for Change Assist, how you'll measure it before the beta starts, and how the beta will get it ready for general launch.",
     characters: [
       {
-        name: "Marcus Tran",
-        initials: "MT",
-        title: "Engineering Lead",
+        name: "Arjun Mehta",
+        initials: "AM",
+        title: "ML Engineering Lead, Pathwise",
         personality:
-          "Pragmatic, time-pressured, and genuinely worried about shipping something that will embarrass the team. He has benchmarks but no eval framework.",
+          "Built Change Assist and is proud of the demo. Optimistic and eager to start the beta — but honest about the details when you ask the right questions.",
         color: "bg-teal-500/25 text-teal-200 ring-1 ring-teal-400/40",
       },
       {
-        name: "Diana Reyes",
-        initials: "DR",
-        title: "VP of Product",
+        name: "Emma Collins",
+        initials: "EC",
+        title: "Head of Knowledge, Harbor Bank",
         personality:
-          "Results-oriented and externally committed to the ship date. She needs a clear answer: are we shipping or not, and why?",
+          "Runs the bank's knowledge team and knows exactly what agents and auditors need. Wants Change Assist to work — but she's accountable if a wrong process reaches her agents.",
         color: "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/40",
       },
     ],
     openingScene:
-      "A small conference room. Marcus is already seated, laptop open to a doc full of red flags. Diana steps in, closes the door, and sits down across from you.",
+      "A video call. Arjun shares his quality dashboard. Emma, from Harbor Bank, has an email from her compliance team open beside her.",
+    evidence: {
+      e1: {
+        kind: "metric",
+        title: "Change Assist — demo dashboard",
+        value: "94%",
+        label: "Draft quality",
+        details: [
+          "Method: similarity to published human-written guidance",
+          "Sample: 20 demo policies",
+        ],
+      },
+      e2: {
+        kind: "message",
+        title: "Email from Harbor Bank compliance",
+        from: "Harbor Bank — Compliance team",
+        lines: [
+          "Before we approve the beta, we need three answers:",
+          "1. What is the quality bar?",
+          "2. How will you measure it?",
+          "3. What happens when it gets something wrong?",
+        ],
+      },
+      e3: {
+        kind: "comparison",
+        title: "Emma's test: policy vs. AI draft",
+        left: {
+          heading: "Policy, section 3.4",
+          lines: [
+            "\"If the customer shows signs of vulnerability (such as illness, bereavement or job loss), refer them to the Specialist Support team before continuing.\"",
+          ],
+        },
+        right: {
+          heading: "AI draft",
+          lines: [
+            "Step 4 — Confirm the hardship reason",
+            "Step 5 — Explain the 30-day document window",
+            "(no referral step)",
+          ],
+        },
+        note: "Emma: \"Reads better than ours — and it's missing the one step our auditors check first.\"",
+      },
+    },
   },
   {
     id: 3,

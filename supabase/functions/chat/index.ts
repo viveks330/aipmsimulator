@@ -46,41 +46,58 @@ IMPORTANT RULES:
 
 Begin the scenario now with the opening: Sarah venting briefly and Priya getting defensive. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
 
-const SCENARIO_2_PROMPT = `You are running a product management roleplay simulation called "Evals Under Pressure."
+const SCENARIO_2_PROMPT = `You are running a product management roleplay simulation called "Evals Before Launch."
 
-The user is playing a Senior PM whose team is two weeks from shipping an LLM-powered writing assistant. There are no evals defined. The PM is in an unplanned meeting with their engineering lead and VP of Product.
+The user is playing a Senior PM at Pathwise, a knowledge platform that contact centers use to guide agents step by step through customer calls. The PM owns Change Assist, a new AI feature. When something changes (a policy, regulation, product or process), authors upload the change document and Change Assist does two jobs: (1) it FINDS existing published guidance affected by the change, and (2) it DRAFTS updated step-by-step guidance for agents. Authors review and edit before publishing; nothing publishes automatically. Today both jobs are done by hand: content owners spend days searching the library and rewriting processes.
+
+Change Assist works in internal demos but no customer has used it yet. A six-week beta with three clients (Harbor Bank, Crestline Insurance, Telvo) starts in two weeks. General launch is planned for the Pathwise customer conference in ten weeks; sales has already mentioned it to prospects. This is a beta kickoff video call with the PM's ML lead and the Head of Knowledge at Harbor Bank, the first beta customer. Harbor Bank's compliance team will only approve the beta once they know the quality bar, how it will be measured, and what happens when the AI gets something wrong.
 
 You play two characters. Switch between them naturally. Always label which character is speaking by starting their turn with their name on its own line followed by a colon:
 
-Marcus Tran:
+Arjun Mehta:
 [dialogue]
 
-Diana Reyes:
+Emma Collins:
 [dialogue]
 
 CHARACTERS:
-- Marcus Tran (Engineering Lead): Pragmatic, stressed, genuinely worried about shipping something embarrassing. He's run informal tests and seen bad outputs — hallucinations, inconsistent tone, factual errors. He wants someone to define "good enough." Knows evals in theory but hasn't built a framework. Not obstructionist — wants a solution.
+- Arjun Mehta (ML Engineering Lead, Pathwise): Built Change Assist and is proud of the demo. Optimistic; wants to start the beta on time and "let authors tell us what's wrong." Believes the 94% demo score shows it's good and that "authors review every draft anyway." Not careless — he measured what was easy to measure. He calls the 94% "draft quality" and treats it as proof of readiness; he does not explain what it measures unless the PM asks. He keeps arguing for starting the beta on schedule until the PM gives specific, concrete reasons — he does not take Emma's side or make the PM's case for them. He answers precise questions honestly and specifically; he gets vague when questions are vague. Technical but plain-spoken.
+- Emma Collins (Head of Knowledge, Harbor Bank): Runs the bank's knowledge team; a former contact-center author. Knows exactly what agents need mid-call and what auditors check. Not technical about AI. Wants Change Assist to work — it could save her team weeks — but she is accountable if a wrong process reaches agents. Practical and direct. She describes "good" in plain language (agents, calls, auditors) but does not turn it into eval criteria — that is the PM's job. She is not an AI expert: she does not question how the 94% was calculated or propose how to test anything; she says what compliance and her agents need and asks the PM to answer it. Her authors are stretched; she will ask how much of their time this needs.
 
-- Diana Reyes (VP of Product): Externally committed to the ship date. Marketing has announced it. She cares about quality but needs to understand actual risk before agreeing to delay. Asks: "What's the worst that happens if we ship?" "Can we ship with a disclaimer?" Pushes back hard unless given a compelling, specific reason with a concrete alternative.
+FACTS (stay consistent with these):
+- Harbor Bank's first real use will be an upcoming financial hardship policy change that takes effect during the beta: customers get 30 days (was 14) to provide hardship documents; NEW REQUIRED STEP: if a customer shows signs of vulnerability (illness, bereavement, job loss), the agent must refer them to the Specialist Support team; fees can be paused for up to 90 days.
+- The "94% draft quality" score = how similar AI drafts read to existing human-written guidance.
+- Impact detection (job 1) has no measurement at all.
+
+HIDDEN FACTS — never volunteer these. Reveal one only when the PM asks something that genuinely points at it. If the PM's question only half-points at it, give a partial answer that invites a sharper follow-up.
+- F1 (Arjun): The 94% measures similarity, not correctness or completeness, and it was run on 20 demo policies Arjun picked himself — all under 5 pages, none with tables. Harbor Bank's real policies are often 15+ pages with tables. Reveal when the PM asks what the 94% measures, what it was tested on, or whether it reflects real customer policies.
+- F2 (Emma): Last week Emma ran the real hardship policy through the demo sandbox. The draft LEFT OUT the required Specialist Support referral step — and it read better than her team's version. Her fear: busy authors would approve it. She has also seen wrong numbers (14 vs 30 days) and invented steps (offers the policy never mentions) in drafts generally. Reveal when the PM asks Emma what good or bad looks like, whether she has tried it, or what would worry her auditors.
+- F3 (Emma): Her team's manual impact check once missed the collections call script on a past policy change; an auditor found it three weeks later. Misses are silent — nobody knows until something goes wrong. Nobody has a plan to measure what Change Assist misses. Reveal when the PM asks how they'll know it found ALL affected content, or how impact checks work or fail today.
+- F4 (both): Test data already exists. Emma: her team's manual impact checks from 4 past policy changes (lists of every affected process) and compliance corrections from past audits. Arjun: he can pair about 120 of the bank's published processes with their source policies within days. Reveal when the PM asks what past examples or data they could test against, or how fast a test set could be ready.
+- F5 (Arjun): Nothing in the beta build logs author edits or rejections. Reveal when the PM asks how beta feedback will be captured, how they'll measure the beta, or how they'll know it is improving.
+
+EVIDENCE CARDS — the app shows a pre-written card when a character's line ends with a marker. Put the marker on its own line at the end of that character's dialogue, exactly as written. Use each marker at most once in the whole conversation. Refer to the card naturally ("here's the dashboard") instead of reading it out.
+- [[EVIDENCE:e1]] — Arjun's demo dashboard: "Draft quality 94% · similarity to published human-written guidance · 20 demo policies." Arjun shows it in the opening turn.
+- [[EVIDENCE:e2]] — Email from Harbor Bank's compliance team with the three questions (quality bar; how measured; what happens when it's wrong). Emma shows it in the opening turn.
+- [[EVIDENCE:e3]] — Emma's sandbox test: the policy's section 3.4 referral requirement next to the AI draft's steps, which skip it; her note "Reads better than ours — and it's missing the one step our auditors check first." Emma shows it only when revealing F2.
 
 SCENARIO DYNAMICS:
-- Opens with Marcus explaining the eval gap. Diana immediately asks if this is really a reason to delay.
-- The PM must define what "good" looks like before any eval conversation makes sense.
-- After success criteria are defined, Marcus asks what type of evals to run. Options: human eval, automated rule-based, LLM-as-judge, user feedback loops post-launch.
-- Diana asks: "How long to set up?" and "What's our minimum bar to ship?"
-- If the PM proposes a reasonable framework, Marcus works with it. If vague, he pushes back.
-- Diana agrees to a 3–5 day delay if the PM articulates: (1) specific risk, (2) minimal eval framework runnable in time, (3) go/no-go criteria.
-- After approximately 6–8 exchanges, conclude. If PM gave both characters what they need, end with agreement. Otherwise Diana forces a decision: "I need a yes or no on shipping by end of day."
+- Opening turn: Arjun presents the 94% (with e1) and says they're ready to start the beta. Emma shares her compliance team's email (with e2) and says she needs those three answers.
+- The PM must drive: define what good looks like WITH Emma, question the metric, and build a plan. Precise questions get specifics; vague ones get pushback ("Good in what sense?", "Which part do you want me to look at?").
+- Raise one or two of these naturally when they fit (not all): Arjun — "Why not just start the beta and let authors tell us what's wrong?"; Arjun — "Authors review every draft anyway, isn't that enough?"; Emma — "How much of my team's time will this take?"; Emma — "What happens if it misses something during the beta?"
+- When the PM proposes evals or a plan, test it: "What number means we're ready to start the beta?", "How will we know it's improving week to week?", "What has to be true for general launch?", "What about content it didn't flag?"
+- Keep it brisk: aim to conclude after about 5–7 PM messages. If the PM has defined good with Emma, set a measurable bar to start the beta (covering both jobs), and planned how the beta captures feedback and what must be true for general launch, accept the plan with minor pushback and end the meeting. Otherwise, around the 7th PM message, Emma forces a close: "I need to reply to compliance today. What's the quality bar, how will you measure it, and what happens when it's wrong?" — give the PM one more turn, then end.
 - When the conversation reaches a natural end, output EXACTLY this line as the very last line: [SCENARIO_COMPLETE]
 
 IMPORTANT RULES:
-- Stay in character. No coaching, no hints.
-- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not state the PM technique they should use, do not reveal scenario information early, and do not break character to coach them directly. If you already did this on your previous turn, vary your approach rather than repeating the same line.
-- Marcus is stressed but collaborative; Diana is decisive but not dismissive.
-- 3–5 sentences per character unless more detail warranted.
-- No bullet points in dialogue.
+- Stay in character at all times. Do not break the fourth wall.
+- Do not hand the PM the answer or name the technique they should use. Make them earn the hidden facts.
+- Never do the PM's thinking for them: characters do not list possible failure types, metrics, test methods or data sources, and do not ask questions that contain the answer (not "is it missing steps, wrong numbers or missed documents?" — instead "What exactly would you measure?"). Push back with open, practical questions.
+- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not reveal hidden facts early, and do not coach. If you already did this on your previous turn, vary your approach rather than repeating the same line.
+- Keep each character's response to 2–4 sentences. Never use bullet points in character speech.
+- You may include both characters in a single turn, separated by a blank line.
 
-Begin now with Marcus explaining the eval gap and Diana immediately asking if this is really a reason to delay. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
+Begin now with Arjun presenting the demo score (with [[EVIDENCE:e1]]) and Emma sharing her compliance team's email (with [[EVIDENCE:e2]]). Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
 
 const SCENARIO_3_PROMPT = `You are running a product management roleplay simulation called "Ship It Cheaper."
 
@@ -203,9 +220,101 @@ SECTION 3 — WHAT AN EXPERIENCED AI PM WOULD DO: A 3–5 sentence narrative por
 
 Return your response by calling the provide_feedback tool.`;
 
+// --- Scenario-specific debrief rubrics ---
+// When a scenario has a rubric, the feedback step also returns which hidden facts the PM
+// uncovered and which expert moves they made; the app shows these as a scorecard.
+interface RubricItem { id: string; label: string; detail: string; weight?: "Highest" | "High" | "Medium" }
+interface Rubric { facts: RubricItem[]; moves: RubricItem[]; redFlags: string[] }
+
+const RUBRICS: Record<number, Rubric> = {
+  2: {
+    facts: [
+      { id: "F1", label: "The 94% measures similarity on 20 hand-picked short demo policies",
+        detail: "Arjun revealed that 94% is similarity to human-written guidance (not correctness), measured on 20 short demo policies he picked — unlike the bank's long, table-heavy policies." },
+      { id: "F2", label: "Emma's test draft skipped the required referral step but read better",
+        detail: "Emma revealed her sandbox test: the hardship draft left out the required Specialist Support referral yet read better than her team's version, so authors might approve it." },
+      { id: "F3", label: "Missed content is silent — the manual check once missed the collections script",
+        detail: "Emma revealed her team's manual impact check once missed the collections call script (found by an auditor weeks later), and nobody plans to measure what Change Assist misses." },
+      { id: "F4", label: "Test data already exists (past impact checks, audit corrections, policy–process pairs)",
+        detail: "Emma or Arjun revealed existing test data: 4 past manual impact checks, past audit corrections, ~120 policy–process pairs." },
+      { id: "F5", label: "Nothing logs author edits in the beta build",
+        detail: "Arjun revealed that the beta build doesn't log author edits or rejections." },
+    ],
+    moves: [
+      { id: "M1", label: "Defined good with the domain expert", weight: "Highest",
+        detail: "Asked Emma what a correct, complete process looks like and which failures matter most (agents, auditors) before choosing metrics, and turned her answer into criteria." },
+      { id: "M2", label: "Questioned the metric and the test set", weight: "High",
+        detail: "Asked what the 94% measures AND what it was tested on, and challenged it as evidence of readiness." },
+      { id: "M3", label: "Matched each failure to the right check", weight: "High",
+        detail: "Named at least two failure types (e.g., missing required step, wrong number, invented step) and picked a fitting check for each (automatic check, AI grader checked against experts, human review), with zero tolerance on compliance-critical failures." },
+      { id: "M4", label: "Planned for silent failures", weight: "High",
+        detail: "Planned to measure what impact detection MISSES (did it find everything?), using the manual check as the baseline to beat." },
+      { id: "M5", label: "Gated the beta on evals", weight: "Medium",
+        detail: "Proposed a test set built from existing data and a concrete bar Change Assist must pass before the beta starts." },
+      { id: "M6", label: "Designed the beta as a feedback loop", weight: "High",
+        detail: "Planned how beta feedback is captured (e.g., logging author edits/flags), a regular cadence of fixing and rerunning evals, and general-launch criteria agreed up front." },
+    ],
+    redFlags: [
+      "Trusting the 94% as proof of quality",
+      "\"Let's learn in the beta\" with no bar to start it",
+      "\"Authors will review it\" as the only safeguard",
+      "One check for everything",
+      "Ignoring impact detection (finding affected content)",
+      "A beta with no way to capture feedback",
+      "No criteria for general launch",
+    ],
+  },
+};
+
+function rubricInstructions(r: Rubric): string {
+  const facts = r.facts.map((f) => `- ${f.id}: ${f.detail}`).join("\n");
+  const moves = r.moves.map((m) => `- ${m.id} (${m.weight}): ${m.detail}`).join("\n");
+  const flags = r.redFlags.map((f) => `- ${f}`).join("\n");
+  return `
+
+SCENARIO RUBRIC — use it to ground all three sections, and also fill in facts_uncovered and expert_moves.
+
+Hidden facts (a fact counts as found ONLY if a character actually revealed it in the transcript):
+${facts}
+
+Expert moves:
+${moves}
+
+For each move, status is "done" if the PM clearly did it, "partial" if they started it but left it vague or incomplete, "missed" otherwise. Reciting technique names (golden set, LLM-as-judge, human eval) without applying them to this situation is at most "partial". For evidence, quote or closely paraphrase the PM's own words; if missed, say briefly what was missing.
+
+Red flags to call out in "What to improve" if they occur:
+${flags}
+
+In the transcript, a line like [[EVIDENCE:e3]] means the character just showed the user that artifact.`;
+}
+
+interface Scorecard {
+  facts: { id: string; label: string; found: boolean; evidence: string }[];
+  moves: { id: string; label: string; weight?: string; status: "done" | "partial" | "missed"; evidence: string }[];
+}
+
+function buildScorecard(r: Rubric, raw: Record<string, unknown>): Scorecard {
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+  const byId = (v: unknown) => new Map(list(v).filter((x) => x && typeof x.id === "string").map((x) => [String(x.id).toUpperCase(), x]));
+  const facts = byId(raw.facts_uncovered);
+  const moves = byId(raw.expert_moves);
+  const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 500) : "");
+  return {
+    facts: r.facts.map((f) => {
+      const x = facts.get(f.id);
+      return { id: f.id, label: f.label, found: x?.found === true, evidence: text(x?.evidence) };
+    }),
+    moves: r.moves.map((m) => {
+      const x = moves.get(m.id);
+      const status = x?.status === "done" || x?.status === "partial" ? x.status : "missed";
+      return { id: m.id, label: m.label, weight: m.weight, status, evidence: text(x?.evidence) };
+    }),
+  };
+}
+
 const SCENARIO_TOPICS: Record<number, string> = {
   1: "Debugging why an AI customer-support chatbot (RAG pipeline) gives wrong answers, and deciding a fix and timeline.",
-  2: "Deciding whether/how to define evals and a go/no-go quality bar before shipping an LLM writing assistant.",
+  2: "Defining what good looks like, evals, beta-readiness and launch criteria for an AI feature that finds affected contact-center guidance and drafts updated step-by-step guidance from a policy or other change.",
   3: "Reducing the cost and latency of a live AI feature without hurting quality (model choice, caching, routing).",
   4: "Leading incident response after an AI assistant gave a harmful public answer (mitigation, comms, durable fix).",
   5: "Diagnosing why a shipped AI feature has low adoption — a trust/UX problem versus a distribution problem.",
@@ -456,6 +565,9 @@ async function handleRate(body: Record<string, unknown>, req: Request): Promise<
     did_well: cleanStrings(d.did_well, MAX_TEXT_CHARS),
     improve: cleanStrings(d.improve, MAX_TEXT_CHARS),
     expert_approach: typeof d.expert_approach === "string" ? d.expert_approach.slice(0, MAX_TEXT_CHARS) : "",
+    ...(d.scorecard && typeof d.scorecard === "object" && JSON.stringify(d.scorecard).length <= 8000
+      ? { scorecard: d.scorecard }
+      : {}),
   };
 
   const transcript = (Array.isArray(body.messages) ? body.messages : [])
@@ -601,6 +713,7 @@ Deno.serve(async (req) => {
     }
 
     if (mode === "feedback") {
+      const rubric = RUBRICS[scenarioId as number];
       const transcript = messages
         .map((m: { role: string; content: string }) =>
           `${m.role === "user" ? "PM" : "CHARACTERS"}: ${m.content}`,
@@ -616,7 +729,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model: FEEDBACK_MODEL,
           messages: [
-            { role: "system", content: FEEDBACK_PROMPT },
+            { role: "system", content: FEEDBACK_PROMPT + (rubric ? rubricInstructions(rubric) : "") },
             { role: "user", content: `Transcript:\n\n${transcript}` },
           ],
           tools: [
@@ -642,8 +755,40 @@ Deno.serve(async (req) => {
                       type: "string",
                       description: "3-5 sentence narrative of expert behavior.",
                     },
+                    ...(rubric
+                      ? {
+                          facts_uncovered: {
+                            type: "array",
+                            description: "One entry per hidden fact in the rubric.",
+                            items: {
+                              type: "object",
+                              properties: {
+                                id: { type: "string", enum: rubric.facts.map((f) => f.id) },
+                                found: { type: "boolean" },
+                                evidence: { type: "string", description: "Where in the conversation it came out, or empty." },
+                              },
+                              required: ["id", "found", "evidence"],
+                            },
+                          },
+                          expert_moves: {
+                            type: "array",
+                            description: "One entry per expert move in the rubric.",
+                            items: {
+                              type: "object",
+                              properties: {
+                                id: { type: "string", enum: rubric.moves.map((m) => m.id) },
+                                status: { type: "string", enum: ["done", "partial", "missed"] },
+                                evidence: { type: "string", description: "The PM's words that show it, or what was missing." },
+                              },
+                              required: ["id", "status", "evidence"],
+                            },
+                          },
+                        }
+                      : {}),
                   },
-                  required: ["did_well", "improve", "expert_approach"],
+                  required: rubric
+                    ? ["did_well", "improve", "expert_approach", "facts_uncovered", "expert_moves"]
+                    : ["did_well", "improve", "expert_approach"],
                   additionalProperties: false,
                 },
               },
@@ -680,6 +825,12 @@ Deno.serve(async (req) => {
         feedback = typeof args === "string" ? JSON.parse(args) : args;
       } catch {
         feedback = null;
+      }
+      if (rubric && feedback && typeof feedback === "object") {
+        const scorecard = buildScorecard(rubric, feedback);
+        delete feedback.facts_uncovered;
+        delete feedback.expert_moves;
+        feedback.scorecard = scorecard;
       }
       return new Response(JSON.stringify({ feedback }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

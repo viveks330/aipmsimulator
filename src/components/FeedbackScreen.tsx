@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { Scenario } from "@/lib/scenarios";
 import { supabase } from "@/integrations/supabase/client";
+import { CHAT_FUNCTION } from "@/lib/backend";
 import { toast } from "sonner";
 import { Feedback, formatDebrief } from "@/lib/debrief";
 import DebriefRating from "@/components/DebriefRating";
+import Scorecard from "@/components/Scorecard";
+import { stripEvidence } from "@/lib/evidence";
 
 interface ApiMsg { role: "user" | "assistant"; content: string }
 
@@ -43,7 +46,7 @@ export default function FeedbackScreen({
     let cancelled = false;
     (async () => {
       try {
-        const { data, error: err } = await supabase.functions.invoke("chat", {
+        const { data, error: err } = await supabase.functions.invoke(CHAT_FUNCTION, {
           body: { mode: "feedback", scenarioId: scenario.id, messages: transcript },
         });
         if (cancelled) return;
@@ -96,7 +99,7 @@ export default function FeedbackScreen({
                   <div className="mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                     {m.role === "user" ? "You" : "Characters"}
                   </div>
-                  <div className="mt-1 whitespace-pre-wrap leading-relaxed">{m.content}</div>
+                  <div className="mt-1 whitespace-pre-wrap leading-relaxed">{stripEvidence(m.content)}</div>
                 </li>
               ))}
             </ul>
@@ -105,6 +108,7 @@ export default function FeedbackScreen({
 
         {feedback && (
           <div className="mt-10 space-y-5">
+            {feedback.scorecard && <Scorecard scorecard={feedback.scorecard} />}
             <FeedbackCard
               accent="teal"
               icon="✓"
