@@ -561,7 +561,14 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({
           model: CHAT_MODEL,
-          messages: [{ role: "system", content: systemPrompt }, ...messages],
+          // Gemini needs at least one user turn, and the conversation should start
+          // with one: the opener request has no history, and later histories begin
+          // with the characters' opening. This hidden kickoff turn covers both.
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: "Begin the scenario." },
+            ...messages,
+          ],
           stream: true,
         }),
       });
