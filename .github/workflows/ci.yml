@@ -5,7 +5,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, migrate-off-lovable] # TODO: drop migrate-off-lovable after cutover
+    branches: [main]
 
 permissions:
   contents: read
