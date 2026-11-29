@@ -35,6 +35,42 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          debrief: Json | null
+          id: string
+          ip_hash: string | null
+          kind: string
+          rating: string | null
+          scenario_id: number
+          transcript: Json | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          debrief?: Json | null
+          id?: string
+          ip_hash?: string | null
+          kind: string
+          rating?: string | null
+          scenario_id: number
+          transcript?: Json | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          debrief?: Json | null
+          id?: string
+          ip_hash?: string | null
+          kind?: string
+          rating?: string | null
+          scenario_id?: number
+          transcript?: Json | null
+        }
+        Relationships: []
+      }
       guardrail_events: {
         Row: {
           category: string
