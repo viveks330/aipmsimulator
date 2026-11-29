@@ -42,7 +42,7 @@ Protects against (a) one user abusing the system, and (b) aggregate demand/abuse
 
 `GLOBAL_DAILY_CAP ≈ (max $ you'll tolerate spending in one bad day) ÷ (avg cost per request)`
 
-- A scenario ≈ ~10 counted requests. Rough cost ≈ 2–5¢/scenario (Gemini Flash chat + Pro feedback + Lovable markup).
+- A scenario ≈ ~10 counted requests. Check real cost per scenario in Google AI Studio's usage page (prices depend on the configured models) and recompute the cap from that.
 
 - Start conservative (`1000` ≈ ~100 scenarios/day), watch real usage in `api_usage` for a week, then set to **~2–3× your busiest observed day**.
 
@@ -147,4 +147,4 @@ Remember to restore production values (`60` / `150` / `1000`, `KILL_SWITCH` unse
 
 - Frontend: roleplay chat component — `OFF_TOPIC_LIMIT`, warning/hard-stop/at-capacity/rate-limit UI.
 
-- Secrets (Supabase → project settings): `RATE_LIMIT_IP_HOURLY`, `RATE_LIMIT_IP_DAILY`, `RATE_LIMIT_GLOBAL_DAILY`, `KILL_SWITCH`, `RATE_LIMIT_SALT`, plus the existing `LOVABLE_API_KEY`.
+- Secrets (Supabase → project settings): `RATE_LIMIT_IP_HOURLY`, `RATE_LIMIT_IP_DAILY`, `RATE_LIMIT_GLOBAL_DAILY`, `KILL_SWITCH`, `RATE_LIMIT_SALT`, plus `GEMINI_API_KEY` (Gemini API, prepaid — an empty balance makes every AI call fail with "AI service unavailable") and optional model overrides `GEMINI_CHAT_MODEL`, `GEMINI_FEEDBACK_MODEL`, `GEMINI_GUARDRAIL_MODEL`. Set with `supabase secrets set`.

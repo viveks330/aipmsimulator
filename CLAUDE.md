@@ -1,0 +1,34 @@
+# AI PM Simulator — notes for Claude Code
+
+Roleplay training for AI product managers. React + Vite frontend on Vercel; one Supabase edge
+function (`supabase/functions/chat/index.ts`) that calls the Google Gemini API directly.
+
+## How changes ship
+- Work on a branch, open a PR against `main`. CI (`.github/workflows/ci.yml`) runs on every PR;
+  Vercel posts a preview link.
+- **Merging to `main` deploys everything**: Vercel builds the site; the `deploy-backend` job runs
+  `supabase db push` and `supabase functions deploy chat` (needs repo secret `SUPABASE_ACCESS_TOKEN`).
+- The repo owner reviews and merges. Don't merge PRs or push to `main` directly.
+
+## Before opening a PR
+```bash
+npx tsc -p tsconfig.app.json --noEmit
+npm run lint      # errors fail CI; warnings are fine
+npm test
+npm run build
+```
+The edge function is checked in CI with `deno check supabase/functions/chat/index.ts`.
+
+## Conventions
+- **Database changes:** add a new timestamped SQL file in `supabase/migrations/`. Never edit an
+  applied migration. New tables get RLS enabled with no policies; only the edge function
+  (service role) touches data.
+- **AI models** are set by Supabase secrets `GEMINI_CHAT_MODEL`, `GEMINI_FEEDBACK_MODEL`,
+  `GEMINI_GUARDRAIL_MODEL`, with defaults in the edge function. Gemini needs at least one user
+  turn, hence the hidden "Begin the scenario." message.
+- **Content** is data: scenarios in `src/lib/scenarios.ts`, Quick Reads in `src/lib/reads.ts`,
+  system prompts in the edge function.
+- **Safety layer** (rate limits, kill switch, guardrails) is documented in `SAFETY.md`; keep it
+  current when behaviour changes.
+- `npm run dev` (port 8080) uses the real backend, so real Gemini calls spend prepaid credit.
+  For UI-only checks, stub `fetch` for `/functions/v1/chat` in the browser.

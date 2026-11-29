@@ -4,7 +4,7 @@ export interface Feedback {
   expert_approach: string;
 }
 
-const SITE_URL = "https://aipmsimulator.com";
+const SITE_URL = "https://www.aipmsimulator.com";
 
 /** Plain-text version of a debrief, suitable for pasting into notes or a post. */
 export function formatDebrief(scenarioTitle: string, feedback: Feedback): string {
