@@ -14,7 +14,7 @@
 
 ![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white)
 
-![Built with Lovable](https://img.shields.io/badge/Built%20with-Lovable-FF4785)
+![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)
 
 > **Status:** Early access / MVP in active development.
 
@@ -106,9 +106,7 @@ flowchart TD
 
   GR -->|off_topic / inappropriate| FE
 
-  GR -->|ok| GW[Lovable AI Gateway]
-
-  GW --> GEM[(Google Gemini<br/>flash · pro · flash-lite)]
+  GR -->|ok| GEM[(Google Gemini API<br/>chat · feedback · guardrail models)]
 
   GEM -->|SSE stream / tool call| EF
 
@@ -122,13 +120,15 @@ flowchart TD
 
 - The **frontend** is a single-page React app. Scenarios and Quick Reads are defined as **plain data** (`src/lib/scenarios.ts`, `src/lib/reads.ts`), so the whole content library is declarative and easy to extend.
 
-- A single **Supabase edge function** handles two modes:
+- A single **Supabase edge function** handles the main modes:
 
   - `chat` — streams the roleplay back token-by-token (Server-Sent Events) for a live, typing feel.
 
   - `feedback` — generates structured coaching via a forced tool call, returning `did_well`, `improve`, and `expert_approach`.
 
-- All AI runs through the **Lovable AI Gateway** to **Google Gemini** — no separate API keys, unified billing.
+  - `rate` — saves a user's 👍/👎 rating of the debrief (plus an optional note) to `feedback_reports`.
+
+- AI calls go straight to the **Google Gemini API** (its OpenAI-compatible endpoint). Each job uses its own model, configurable without a code change.
 
 - A **safety layer** sits in front of every generation: rate limits, a global credit kill-switch, and content guardrails (see below).
 
@@ -138,11 +138,13 @@ flowchart TD
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), React Router, TanStack Query, react-markdown
 
-- **Backend:** Supabase — Postgres + Deno Edge Functions (via Lovable Cloud)
+- **Backend:** Supabase — Postgres + Deno Edge Functions
 
-- **AI:** Lovable AI Gateway → Google Gemini (`gemini-2.5-flash` for chat, `gemini-2.5-pro` for feedback, `gemini-2.5-flash-lite` for guardrail classification)
+- **AI:** Google Gemini API — a fast model for streaming chat, a stronger model for feedback, a lite model for guardrail classification (set via `GEMINI_CHAT_MODEL`, `GEMINI_FEEDBACK_MODEL`, `GEMINI_GUARDRAIL_MODEL`)
 
-- **Tooling:** Vitest + Testing Library, ESLint, built and deployed with [Lovable](https://lovable.dev)
+- **Hosting & delivery:** Vercel (frontend), GitHub Actions (checks on every PR; database migrations + edge function deploy on merge to `main`)
+
+- **Tooling:** Vitest + Testing Library, ESLint, Deno type-checking for the edge function
 
 ---
 
@@ -162,9 +164,9 @@ flowchart TD
 
 ## Key architectural decisions
 
-- **Gemini via the Lovable AI Gateway.** Chosen for latency, cost, and unified billing with no key management. The workload is split — cheap **Flash** for high-volume streaming chat, stronger **Pro** for the once-per-session feedback where reasoning quality is visible.
+- **Gemini, called directly.** Chosen for latency and cost. The workload is split — a cheap, fast model for high-volume streaming chat, a stronger model for the once-per-session feedback where reasoning quality is visible, and a lite model for the guardrail classifier. Model names live in config, so a provider deprecation is a settings change, not a code change.
 
-- **One edge function, two modes.** `chat` and `feedback` share a single deployment for simplicity, each with its own system prompt and response shape (SSE stream vs. structured tool call).
+- **One edge function, several modes.** `chat`, `feedback` and `rate` share a single deployment for simplicity, each with its own system prompt and response shape (SSE stream vs. structured tool call).
 
 - **Data-driven content.** Adding a scenario is mostly editing a data file plus a system prompt — no new routes or components — which keeps the content library fast to grow.
 
@@ -223,7 +225,7 @@ aipmsimulator-main/
 
 ## Local development
 
-> This project is built and deployed through **Lovable**; local setup is optional (mainly for reading the code or contributing).
+> Every merge to `main` deploys automatically: Vercel builds the site, and GitHub Actions applies database migrations (`supabase/migrations/`) and deploys the edge function.
 
 ```bash
 
@@ -239,7 +241,7 @@ npm run lint       # lint
 
 ```
 
-The edge function and AI calls require Lovable/Supabase environment configuration (`LOVABLE_API_KEY`, plus the safety-layer secrets documented in [SAFETY.md](./SAFETY.md)), so the full end-to-end experience runs in the hosted environment.
+The dev server talks to the hosted Supabase project configured in `.env` (public values only). The edge function needs `GEMINI_API_KEY` plus the safety-layer secrets documented in [SAFETY.md](./SAFETY.md), set as Supabase secrets.
 
 ## Roadmap
 
@@ -247,11 +249,11 @@ Early-access priorities on the path to a public launch:
 
 - Run structured **evals** across all scenarios to find and close quality gaps
 
-- **Analytics & feedback capture** — funnel instrumentation and in-product "was this useful?" signals
+- **Analytics & feedback capture** — funnel instrumentation (debrief ratings shipped)
 
 - A **"Hint"** feature to nudge users who get stuck without giving away the answer
 
-- **Shareable debriefs** and social/OG polish for organic reach
+- **Shareable debriefs** (copy-to-clipboard shipped) and more social polish for organic reach
 
 - More scenarios, driven by which topics resonate with early users
 
@@ -259,7 +261,9 @@ Early-access priorities on the path to a public launch:
 
 ## Built with
 
-Claude Code · Lovable · Supabase · Google Gemini
+Claude Code · Supabase · Google Gemini · Vercel
+
+_Originally prototyped on Lovable, then moved to a fully self-owned stack._
 
 ## Contact
 

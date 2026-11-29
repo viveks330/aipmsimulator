@@ -13,6 +13,6 @@ describe("formatDebrief", () => {
     expect(text).toContain("• Asked for retrieval logs\n• Framed the user impact");
     expect(text).toContain("What to improve:\n• Define a success metric");
     expect(text).toContain("Start with an eval set before touching the prompt.");
-    expect(text.trim().endsWith("https://aipmsimulator.com")).toBe(true);
+    expect(text.trim().endsWith("https://www.aipmsimulator.com")).toBe(true);
   });
 });
