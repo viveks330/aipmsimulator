@@ -3,6 +3,7 @@ import { Scenario } from "@/lib/scenarios";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Feedback, formatDebrief } from "@/lib/debrief";
+import DebriefRating from "@/components/DebriefRating";
 
 interface ApiMsg { role: "user" | "assistant"; content: string }
 
@@ -146,6 +147,10 @@ export default function FeedbackScreen({
               <p className="text-[16px] leading-relaxed text-foreground/95">{feedback.expert_approach}</p>
             </FeedbackCard>
           </div>
+        )}
+
+        {feedback && (
+          <DebriefRating scenarioId={scenario.id} feedback={feedback} transcript={transcript} />
         )}
 
         {feedback && (() => {

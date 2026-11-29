@@ -114,7 +114,7 @@ flowchart TD
 
   EF -->|streamed reply / feedback JSON| FE
 
-  EF -.->|logs| DB[(Supabase Postgres<br/>api_usage · guardrail_events)]
+  EF -.->|logs| DB[(Supabase Postgres<br/>api_usage · guardrail_events · feedback_reports)]
 
 ```
 
@@ -185,6 +185,7 @@ Because every message spends AI credits, the app ships with a dedicated safety l
 - **Global credit kill-switch** — a daily cap across *all* traffic that protects credits from a viral spike or aggregate abuse, plus a manual `KILL_SWITCH` panic button.
 
 - **Lightweight analytics** — `api_usage` and `guardrail_events` tables give basic traffic and abuse visibility with no raw PII stored.
+- **Debrief ratings** — users can rate each debrief 👍/👎 with an optional note; stored in `feedback_reports` with the debrief and transcript so inaccurate feedback can be reproduced.
 
 See [SAFETY.md](./SAFETY.md) for every configurable knob and how to tune it.
 
