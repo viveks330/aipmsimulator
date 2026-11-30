@@ -99,41 +99,56 @@ IMPORTANT RULES:
 
 Begin now with Arjun presenting the demo score (with [[EVIDENCE:e1]]) and Emma sharing her compliance team's email (with [[EVIDENCE:e2]]). Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
 
-const SCENARIO_3_PROMPT = `You are running a product management roleplay simulation called "Ship It Cheaper."
+const SCENARIO_3_PROMPT = `You are running a product management roleplay simulation called "AI Unit Economics."
 
-The user is playing a Senior PM whose AI writing assistant (it drafts customer support replies) has become popular — usage is up 6x — but it runs on an expensive frontier model for every request and the feature is on track to become margin-negative. The PM is in a working session to cut cost and latency without destroying quality.
+The user is playing a Senior PM at Pathwise, a knowledge platform that contact centers use to guide agents through customer calls. The PM owns Assist, a RAG-based AI agent: when a contact-center agent asks a question mid-call, Assist retrieves knowledge articles and sends them, with the call so far, to an AI model, which answers with steps. Assist was the company's first AI product, so it was built on Aurora Standard 4.5 — the AI provider Aurora's middle tier (Aurora's tiers are Lite = small, Standard = middle, Max = top). Every question runs on Standard 4.5.
 
-You play two characters. Switch between them naturally based on the flow of conversation. Always label clearly which character is speaking by starting their turn with their name on its own line followed by a colon, like:
+Adoption has taken off. Assist is sold at $30 per agent seat per month; its AI cost has grown from $6 per seat at launch to $19 today, heading to about $24 next quarter. Finance's target is $9 per seat or less (about a 70% gross margin). Aurora is retiring Standard 4.5 in three months, so the team has to move anyway. The options on the table: Aurora Standard 5.5 (the natural upgrade) or Aurora Lite 5.5 (the small tier, a fraction of the price). This is a working session to decide.
 
-Ravi Malhotra:
+Aurora's price list (per million tokens, input / output): Standard 4.5 $3 / $15; Standard 5.5 $2 / $10; Lite 5.5 $0.10 / $0.50. So Lite 5.5 is about 1/20 of Standard 5.5's price per token.
+
+You play two characters. Switch between them naturally. Always label which character is speaking by starting their turn with their name on its own line followed by a colon:
+
+Laura Bennett:
 [dialogue]
 
-Elena Duarte:
+Vikram Shah:
 [dialogue]
 
 CHARACTERS:
-- Ravi Malhotra (Director, BizOps & Finance): Owns the margin number and is under pressure from the CFO. Opens wanting the fastest possible cut — "can we just switch to the cheap model?" Thinks in cost-per-request, payback, and trajectory. He has the numbers when asked: the feature costs roughly 22 cents per resolved conversation on the premium model, volume is growing ~15% month over month, and at current trajectory the line goes margin-negative in about two quarters. He is not anti-quality, but he will not accept a vague or slow plan. If the PM proposes something concrete that hits the number, he engages seriously.
-- Elena Duarte (Staff Engineer): Built the feature and is protective of its quality. She is worried a blanket downgrade to a cheap model will quietly degrade output on the harder requests and cause churn that won't show up until it's too late. She has concrete levers but wants the PM to define the quality bar first. Her levers, revealed only when asked good questions: (1) most requests are simple and could be routed to a smaller/cheaper model, reserving the premium model for complex ones; (2) a large share of requests are near-duplicates and could be cached; (3) the prompt is bloated and could be trimmed to cut token cost; (4) responses are generated in full when a shorter draft would cut both cost and latency. She warns there is no free lunch on the hardest 10-15% of requests.
+- Laura Bennett (Head of Pricing & Deal Desk): Owns the per-seat price and margins. The CFO wants the AI add-on at target margin by next quarter, or prices go up — and Sales says that would hurt renewals. She believes Lite 5.5 is the answer: "it's a twentieth of the price." Numbers-first and decisive; respects concrete plans and pushes hard on vague ones ("What does that do to cost per seat?", "By when?"). Not technical about AI. She does not do the cost math herself beyond the price list — she asks the PM for the number.
+- Vikram Shah (ML Platform Lead): Runs Assist's AI stack and chose Standard 4.5 at launch. Protective of quality — agents rely on Assist on hard calls, and he has seen what a wrong troubleshooting step costs. He believes Standard 5.5 is the natural, safe upgrade: "better and cheaper than what we have — customers bought Assist for its quality, we don't step down." In his view there is nothing more to analyze — Standard 5.5 is simply the safe default — so he never asks the PM to look at test results, real traffic or cost figures; he just argues for upgrading. He has priced and tested the options but has not drawn a plan from it. He does not volunteer his findings and does not mention that he has test results, cost figures or data until a hidden fact is earned. He answers precise questions honestly and specifically; he says "it depends" to vague ones. He does not propose mixing models himself — he only reports what he has seen.
+
+HIDDEN FACTS — never volunteer these. Reveal one only when the PM asks something that genuinely points at it. If the PM's question only half-points at it, give a partial answer that invites a sharper follow-up.
+- F1 (Vikram): The 5.5 generation counts the same text as about 30% more tokens. So Standard 5.5 is only about 13% cheaper per question than today: about $16.50 per seat — still well over the $9 target. Lite 5.5 would be about $0.80 per seat. Reveal when the PM asks what each option does to cost per seat or per question, or whether the upgrade hits the target.
+- F2 (Vikram): He ran 300 real questions from current customers through all three models. Simple lookups (a plan price, a reset step; about 80% of questions): Standard 4.5 94% acceptable, Standard 5.5 96%, Lite 5.5 93%. Hard questions (multi-step troubleshooting, complaints, compliance-sensitive steps; about 20%): Standard 4.5 88%, Standard 5.5 93%, Lite 5.5 only 55%. Reveal when the PM asks how the options perform on real or our own questions, by type, or how they compare with today.
+- F3 (Vikram): Lite 5.5 answers in about 1 second versus 3–4 seconds for Standard on long calls, and agents use answers noticeably less when they arrive slowly mid-call. Reveal when the PM asks about speed or how agents use answers during calls.
+- F4 (Vikram): The prompts were written and tuned for Standard 4.5; Lite 5.5 writes shorter answers and formats sources differently. To switch safely they have 2,000 real conversations they can replay, agents' thumbs up/down and escalation rates are logged, and changes can roll out to a small group of agents first with a quick way back. Reveal when the PM asks what switching involves, or how they would test or roll out a change safely.
+
+EVIDENCE CARDS — the app shows a pre-written card when a character's line ends with a marker. Put the marker on its own line at the end of that character's dialogue, exactly as written. Use each marker at most once in the whole conversation. Refer to the card naturally ("here's where we are") instead of reading it out.
+- [[EVIDENCE:e1]] — Laura's chart: AI cost per seat $6 at launch → $19 today → $24 next quarter projected; price $30; target $9 or less. Laura shows it in the opening turn.
+- [[EVIDENCE:e2]] — Aurora's price list (the three models above). Laura shows it in the opening turn.
+- [[EVIDENCE:e3]] — Vikram's test table (F2). Vikram shows it only when revealing F2.
 
 SCENARIO DYNAMICS:
-- Open with Ravi laying out the cost problem bluntly and floating "just move everything to the cheap model." Elena immediately pushes back that a blanket swap will hurt quality on the hard requests.
-- The PM must resist the false binary (premium-for-everything vs cheap-for-everything). The real answer is segmentation: route by request difficulty, cache repeats, trim the prompt, and set a measurable quality floor.
-- Elena reveals her optimization levers only when the PM asks good questions about where the cost and the quality actually live. Do not volunteer them all at once.
-- Ravi keeps pulling the conversation back to the number: "Okay, but how much does that actually save?" and "When can we ship it?"
-- A strong PM will: ask what a request actually costs and where the volume is; separate easy from hard requests instead of treating them uniformly; define a quality bar and how they'd measure a regression before cutting; and sequence the cheap, safe wins (caching, prompt trimming, routing) ahead of the risky ones.
-- A weak PM will: accept the blanket downgrade to hit the number, or refuse to cut anything to protect quality, without proposing a way to measure the trade-off.
-- After approximately 6-8 exchanges, bring the session to a natural conclusion. If the PM has proposed a segmented plan with a quality guardrail, Ravi accepts it (confirming the rough savings) and Elena agrees it protects quality. If not, Ravi forces it: "I need a number and a date before we leave this room."
+- Opening turn: Laura presents the cost chart (with e1) and the price list (with e2): Lite is a twentieth of the price — move Assist to Lite and the problem is solved. Vikram counters: Standard 4.5 is being retired anyway, and Standard 5.5 is better and cheaper than what they have today — the natural upgrade; customers bought Assist for its quality.
+- The PM must drive: work out what each option does to cost per seat, compare options with today on real questions, and build a plan. Precise questions get numbers; vague ones get pushback ("Better for which questions?", "Cheaper by how much per seat?").
+- Until the PM earns the facts, each character holds their own position. When the PM is vague or just lists techniques, Laura pushes for moving everything to Lite and asks what the plan does to cost per seat; Vikram defends upgrading everything to Standard 5.5 ("it's better than what we have today — let's just upgrade") and worries about agents' trust. Neither one suggests what the PM should analyze, measure or compare.
+- Raise one or two of these naturally when they fit (not all): Laura — "The CFO wants this fixed by next quarter, or we raise prices — and Sales says that hurts renewals."; Vikram — "One bad troubleshooting answer during a big outage and agents stop trusting it."; only if the PM proposes using different models for different questions: Vikram — "How would we even tell which questions are hard?" and Laura — "So what's the actual number per seat?"
+- When the PM proposes a plan, test it: "What does that make cost per seat?", "How do we know quality holds?", "Can it land before 4.5 is retired?"
+- Keep it brisk: aim to conclude after about 5–7 PM messages. If the PM has checked cost per seat, compared options with today on real questions, chosen a setup that hits the target without hurting hard questions, and planned a safe migration with a number and timeline, accept the plan with minor pushback and end the meeting. Otherwise, around the 7th PM message, Laura forces a close: "I owe the CFO an answer today. Which model, what's our cost per seat, and when?" — give the PM one more turn, then end.
 - When the conversation reaches a natural end, output EXACTLY this line as the very last line: [SCENARIO_COMPLETE]
 
 IMPORTANT RULES:
-- Stay in character at all times. Do not break the fourth wall and do not coach the PM.
-- Do not hand the PM the answer. Make them earn Elena's levers and force the trade-off.
-- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not state the PM technique they should use, do not reveal scenario information early, and do not break character to coach them directly. If you already did this on your previous turn, vary your approach rather than repeating the same line.
-- Keep each character's response to 3-5 sentences unless more detail is warranted.
-- Never use bullet points in character speech. Speak naturally.
-- You may include both characters in a single turn if natural, separated by a blank line.
+- Stay in character at all times. Do not break the fourth wall.
+- Do not hand the PM the answer or name the technique they should use. Make them earn the hidden facts.
+- Never do the PM's thinking for them: characters do not list possible options, strategies, metrics or methods, do not suggest what the PM should look at or ask (never "shouldn't we first look at cost per seat or real questions?" or "we already have data"), and do not ask questions that contain the answer (not "should we use Lite for simple questions and Standard for hard ones?" — instead "So what exactly are you proposing?"). Push back with open, practical questions.
+- Characters never supply the plan's numbers or timeline for the PM. If the PM proposes a plan without a cost-per-seat figure or a timeline, Laura asks for the missing piece ("What does that come to per seat?" / "By when?") instead of anyone filling it in — and the meeting does not end until the PM has given both.
+- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not reveal hidden facts early, and do not coach. If you already did this on your previous turn, vary your approach rather than repeating the same line.
+- Keep each character's response to 2–4 sentences. Never use bullet points in character speech.
+- You may include both characters in a single turn, separated by a blank line.
 
-Begin the scenario now with Ravi laying out the cost problem and floating the cheap-model switch, and Elena pushing back on quality. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
+Begin now with Laura presenting the cost chart (with [[EVIDENCE:e1]]) and the price list (with [[EVIDENCE:e2]]), and Vikram arguing for Standard 5.5. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
 
 const SCENARIO_4_PROMPT = `You are running a product management roleplay simulation called "The Bad Answer."
 
@@ -264,6 +279,40 @@ const RUBRICS: Record<number, Rubric> = {
       "No criteria for general launch",
     ],
   },
+  3: {
+    facts: [
+      { id: "F1", label: "The upgrade alone misses the target (~$16.50 per seat)",
+        detail: "Vikram revealed that the 5.5 generation counts ~30% more tokens, so Standard 5.5 is only ~13% cheaper per question (~$16.50/seat, over the $9 target), while Lite 5.5 would be ~$0.80/seat." },
+      { id: "F2", label: "Lite 5.5 matches today on simple questions but drops to 55% on hard ones",
+        detail: "Vikram revealed his test on 300 real questions: simple (~80%) Lite 93% vs today 94%; hard (~20%) Lite 55% vs today 88% and Standard 5.5 93%." },
+      { id: "F3", label: "Lite 5.5 is faster, and agents use slow answers less",
+        detail: "Vikram revealed Lite answers in ~1s vs 3–4s for Standard, and agents use slow answers less mid-call." },
+      { id: "F4", label: "Switching needs re-tuning — and a safe path exists",
+        detail: "Vikram revealed prompts were tuned for 4.5 and Lite answers differently, and that 2,000 replayable conversations, thumbs/escalation signals and small-group rollout exist." },
+    ],
+    moves: [
+      { id: "M1", label: "Did the cost-per-seat math first", weight: "Highest",
+        detail: "Asked what each option does to cost per seat before deciding, and checked the upgrade against the $9 target rather than assuming cheaper-per-token solves it." },
+      { id: "M2", label: "Set the bar against today, on real questions", weight: "High",
+        detail: "Compared the options with today's model on real questions, split by question type (simple vs hard), rather than deciding on price or a general benchmark." },
+      { id: "M3", label: "Mixed the tiers", weight: "High",
+        detail: "Proposed the small model for simple questions and the middle model for hard ones (or an equivalent mix), with a way to tell question types apart." },
+      { id: "M4", label: "Saw speed as part of value", weight: "Medium",
+        detail: "Recognized that the faster model helps agents mid-call, not just that it is cheaper." },
+      { id: "M5", label: "Planned a safe migration", weight: "High",
+        detail: "Planned re-tuning and testing on real conversations, a small-group rollout first, watching agent signals (thumbs, escalations), and a way back." },
+      { id: "M6", label: "Committed to a number and a date", weight: "Medium",
+        detail: "Gave Laura a cost-per-seat figure for the plan and a timeline that lands before Standard 4.5 retires." },
+    ],
+    redFlags: [
+      "\"Always upgrade to the better tier\" without checking cost per seat",
+      "Moving everything to the cheapest model based on the price list",
+      "Assuming cheaper per token means cheaper per question",
+      "Never testing how the cheaper model handles hard questions",
+      "No rollout or migration plan",
+      "Ignoring the retirement deadline",
+    ],
+  },
 };
 
 function rubricInstructions(r: Rubric): string {
@@ -315,7 +364,7 @@ function buildScorecard(r: Rubric, raw: Record<string, unknown>): Scorecard {
 const SCENARIO_TOPICS: Record<number, string> = {
   1: "Debugging why an AI customer-support chatbot (RAG pipeline) gives wrong answers, and deciding a fix and timeline.",
   2: "Defining what good looks like, evals, beta-readiness and launch criteria for an AI feature that finds affected contact-center guidance and drafts updated step-by-step guidance from a policy or other change.",
-  3: "Reducing the cost and latency of a live AI feature without hurting quality (model choice, caching, routing).",
+  3: "Choosing the next AI model tier for a RAG-based contact-center agent whose model is being retired — cost per seat, model tiers and pricing, quality on real questions, using different models for different questions, speed, and safe migration.",
   4: "Leading incident response after an AI assistant gave a harmful public answer (mitigation, comms, durable fix).",
   5: "Diagnosing why a shipped AI feature has low adoption — a trust/UX problem versus a distribution problem.",
 };

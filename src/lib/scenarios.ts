@@ -148,38 +148,71 @@ export const SCENARIOS: Scenario[] = [
     id: 3,
     code: "SCENARIO 03",
     iconKey: "economics",
-    title: "Ship It Cheaper",
+    title: "AI Unit Economics",
     shortDescription:
-      "A beloved AI feature is bleeding margins at scale. Cut cost and latency without breaking the quality users love.",
+      "Your AI agent's model is being retired. Upgrade to the better tier, or step down to the much cheaper one? Do the math before you decide.",
     difficulty: "Intermediate",
-    time: "~10 min",
+    time: "~8 min",
     situation: [
-      "Four months ago your team shipped an AI writing assistant that drafts customer support replies. It worked — usage has grown 6x, it's one of the top reasons customers cite for renewing, and it currently runs on a premium frontier model for every request.",
-      "This morning the CFO flagged it in the business review: the feature's inference bill is growing faster than revenue, and at the current trajectory it turns the product line margin-negative within two quarters. Leadership wants the unit economics fixed — but nobody wants to ship a downgrade that users notice.",
-      "You're the PM. You've been pulled into a working session with Finance and Engineering to leave with a concrete plan: how do you cut cost and latency while protecting the quality that made this feature matter?",
+      "You're the PM for Assist, the AI agent in Pathwise that contact-center agents ask during live calls. It searches the client's knowledge base and answers with the right steps. As the company's first AI product, it was built on Aurora Standard 4.5 — the AI provider's middle tier: strong quality without paying for the top tier.",
+      "Adoption has taken off, and so has the bill. Assist is sold at $30 per agent seat per month; its AI cost has grown from $6 to $19 per seat. Finance's target is $9 or less.",
+      "Aurora is retiring Standard 4.5 in three months, so you have to move anyway. The obvious upgrade is Aurora Standard 5.5. But Aurora Lite 5.5, the small tier, costs a fraction of the price. Your Head of Pricing wants Lite. Your ML lead wants Standard. You've called a working session to decide.",
     ],
     role: "Senior PM, AI Products",
-    goal: "Agree on a concrete cost-reduction plan — model choice, caching, and usage strategy — and define the quality bar you will not cross to get there.",
+    goal: "Choose Assist's next model setup — get AI cost per seat under target without agents getting worse answers on the questions that matter, and land it before the current model retires.",
     characters: [
       {
-        name: "Ravi Malhotra",
-        initials: "RM",
-        title: "Director, BizOps & Finance",
+        name: "Laura Bennett",
+        initials: "LB",
+        title: "Head of Pricing & Deal Desk",
         personality:
-          "Owns the margin number and is under pressure from the CFO. Wants an aggressive, fast cost cut — ideally 'just switch to the cheap model.' Thinks in cost-per-request and payback. Will respect a plan that hits the number, but pushes hard on anything vague or slow.",
+          "Owns the per-seat price and margins, and the CFO wants this fixed by next quarter. Numbers-first and decisive — she sees a model that costs a twentieth of the price and wants to take it.",
         color: "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/40",
       },
       {
-        name: "Elena Duarte",
-        initials: "ED",
-        title: "Staff Engineer",
+        name: "Vikram Shah",
+        initials: "VS",
+        title: "ML Platform Lead",
         personality:
-          "Built the feature and is protective of its quality. Worried a blanket model downgrade will quietly wreck output quality and cause churn. Has concrete levers — caching, routing easy requests to a smaller model, trimming the prompt — but wants the PM to set the quality bar first.",
+          "Runs Assist's AI stack and chose the current model at launch. Protective of quality — he wants the natural upgrade, and he has test results he hasn't shared yet.",
         color: "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40",
       },
     ],
     openingScene:
-      "A working session. Ravi has a cost dashboard open with a line curving sharply upward. Elena has a second screen showing latency and sample outputs.",
+      "A working session. Laura has a cost-per-seat chart and Aurora's price list on screen. Vikram has a laptop open with test results he hasn't shared yet.",
+    evidence: {
+      e1: {
+        kind: "metric",
+        title: "Assist — AI cost per seat",
+        value: "$19",
+        label: "AI cost per agent seat, per month",
+        details: [
+          "Launch $6 → today $19 → next quarter $24 (projected)",
+          "Price $30 · Target ≤ $9",
+        ],
+      },
+      e2: {
+        kind: "table",
+        title: "Aurora price list",
+        columns: ["Model", "Input", "Output"],
+        rows: [
+          ["Standard 4.5 (current — retiring in 3 months)", "$3", "$15"],
+          ["Standard 5.5", "$2", "$10"],
+          ["Lite 5.5", "$0.10", "$0.50"],
+        ],
+        note: "Prices per million tokens.",
+      },
+      e3: {
+        kind: "table",
+        title: "Vikram's test: 300 real questions",
+        columns: ["Question type", "Standard 4.5 (today)", "Standard 5.5", "Lite 5.5"],
+        rows: [
+          ["Simple lookups — a plan price, a reset step (~80% of questions)", "94%", "96%", "93%"],
+          ["Hard — troubleshooting, complaints, compliance steps (~20%)", "88%", "93%", "55%"],
+        ],
+        note: "% of answers an experienced agent rated acceptable. Questions from current customers.",
+      },
+    },
   },
   {
     id: 4,

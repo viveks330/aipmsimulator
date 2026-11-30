@@ -19,6 +19,13 @@ export type EvidenceCard =
       lines: string[];
     }
   | {
+      kind: "table";
+      title: string;
+      columns: string[];
+      rows: string[][];
+      note?: string;
+    }
+  | {
       kind: "comparison";
       title: string;
       left: { heading: string; lines: string[] };
