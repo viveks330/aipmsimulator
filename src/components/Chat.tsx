@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { LogOut, RotateCcw } from "lucide-react";
+import { LogOut, RotateCcw, Target } from "lucide-react";
 import { Scenario, Character } from "@/lib/scenarios";
 import { toast } from "sonner";
 import EvidenceCard from "@/components/EvidenceCard";
 import { extractEvidence, type EvidenceCard as EvidenceCardData } from "@/lib/evidence";
 import { CHAT_FUNCTION } from "@/lib/backend";
+import type { FocusItem } from "@/lib/practice";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${CHAT_FUNCTION}`;
 const PUBLISHABLE = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -28,9 +29,11 @@ type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
 type HardStop = { kind: "off_topic_limit" | "inappropriate" | "rate_limited" | "at_capacity" } | null;
 
 export default function Chat({
-  scenario, onComplete, onExit,
+  scenario, focus = [], onComplete, onExit,
 }: {
   scenario: Scenario;
+  /** Moves the user chose to practice this attempt; shown as a reminder in the header. */
+  focus?: FocusItem[];
   onComplete: (apiMessages: ApiMsg[]) => void;
   onExit: () => void;
 }) {
@@ -43,6 +46,7 @@ export default function Chat({
   const [offTopicStrikes, setOffTopicStrikes] = useState(0);
   const [guardrailBanner, setGuardrailBanner] = useState<GuardrailBanner>(null);
   const [hardStop, setHardStop] = useState<HardStop>(null);
+  const [showFocus, setShowFocus] = useState(false);
   const [lastError, setLastError] = useState<{ history: ApiMsg[]; message: string } | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
@@ -298,8 +302,20 @@ export default function Chat({
           <div className="mono text-[10px] uppercase tracking-[0.2em] text-primary">{scenario.code}</div>
           <div className="truncate text-sm font-medium">{scenario.title}</div>
         </div>
-        <div className="mono hidden text-xs text-muted-foreground md:block">
-          Turn {turnDisplay} of {MAX_TURNS}
+        <div className="flex items-center gap-4">
+          <div className="mono hidden text-xs text-muted-foreground md:block">
+            Turn {turnDisplay} of {MAX_TURNS}
+          </div>
+          {focus.length > 0 && (
+            <button
+              onClick={() => setShowFocus((v) => !v)}
+              aria-expanded={showFocus}
+              className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+            >
+              <Target size={14} />
+              Your focus
+            </button>
+          )}
         </div>
         <button
           onClick={() => setConfirmEnd(true)}
@@ -309,6 +325,22 @@ export default function Chat({
           End Scenario
         </button>
       </header>
+
+      {showFocus && focus.length > 0 && (
+        <div className="z-10 shrink-0 border-b border-white/5 bg-primary/[0.06] px-6 py-3">
+          <ol className="mx-auto max-w-3xl space-y-1.5 text-[13px] leading-relaxed">
+            {focus.map((f, i) => (
+              <li key={f.id} className="flex gap-2.5">
+                <span className="mono text-primary/80">{i + 1}</span>
+                <span>
+                  <span className="font-medium text-foreground">{f.label}.</span>{" "}
+                  <span className="text-muted-foreground">{f.lesson.expert}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       <div ref={scrollerRef} className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 md:px-6">

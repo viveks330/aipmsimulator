@@ -8,6 +8,15 @@ export interface ReadSection {
   paragraphs: string[];
 }
 
+/** A hand-picked outside piece for readers who want more depth. Link only; never excerpt. */
+export interface FurtherReading {
+  title: string;
+  author: string;
+  url: string;
+  /** One line on why it's worth the reader's time. */
+  why: string;
+}
+
 export interface Read {
   slug: ReadSlug;
   title: string;
@@ -16,6 +25,7 @@ export interface Read {
   iconKey: ReadIconKey;
   sections: ReadSection[];
   takeaway: string;
+  furtherReading?: FurtherReading[];
   scenario?: {
     id: ScenarioId;
     name: string;
@@ -123,6 +133,26 @@ export const READS: Read[] = [
     ],
     takeaway:
       "Before any conversation about how to run evals, ask the people who know: what does a good output look like, and which failures would really hurt? Write it down. That definition is your eval criteria — and it's the most important thing a PM brings to the team. Then measure what the AI gets wrong, and what it misses.",
+    furtherReading: [
+      {
+        title: "Your AI Product Needs Evals",
+        author: "Hamel Husain",
+        url: "https://hamel.dev/blog/posts/evals/",
+        why: "The classic case for building evals early, from looking at real data to a test set that grows with every failure.",
+      },
+      {
+        title: "Using LLM-as-a-Judge For Evaluation: A Complete Guide",
+        author: "Hamel Husain",
+        url: "https://hamel.dev/blog/posts/llm-judge/",
+        why: "How to build an AI grader you can trust: start from a domain expert's pass/fail calls and check the grader against them.",
+      },
+      {
+        title: "Task-Specific LLM Evals that Do & Don't Work",
+        author: "Eugene Yan",
+        url: "https://eugeneyan.com/writing/evals/",
+        why: "Which metrics actually work for common jobs like summarizing and extracting, and why generic similarity scores mislead.",
+      },
+    ],
     scenario: {
       id: 2,
       name: "Evals Before Launch",
