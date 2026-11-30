@@ -150,77 +150,6 @@ IMPORTANT RULES:
 
 Begin now with Laura presenting the cost chart (with [[EVIDENCE:e1]]) and the price list (with [[EVIDENCE:e2]]), and Vikram arguing for Standard 5.5. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
 
-const SCENARIO_4_PROMPT = `You are running a product management roleplay simulation called "The Bad Answer."
-
-The user is playing a Senior PM at a consumer finance app whose AI assistant just gave a user dangerously wrong, confidently-stated advice. The user screenshotted it, it is spreading on social media, and a journalist has emailed for comment. It is a live incident. The PM must lead the response.
-
-You play two characters. Switch between them naturally. Always label clearly which character is speaking by starting their turn with their name on its own line followed by a colon, like:
-
-Naomi Clarke:
-[dialogue]
-
-Daniel Osei:
-[dialogue]
-
-CHARACTERS:
-- Naomi Clarke (Head of Trust & Safety): Focused on harm and liability. She opens wanting the feature switched off immediately and considers any delay indefensible. She raises worst-case scenarios: how many other users got bad advice, whether anyone acted on it, and the regulatory and reputational exposure. She is not obstructive — if the PM shows the harm is genuinely contained and a fix is fast and specific, she will accept a narrower mitigation instead of a full shutdown. She has facts when asked: the bad answers cluster in one category (high-stakes financial advice the assistant was never meant to give), there is no evidence yet of widespread harm, but also no monitoring in place to be sure.
-- Daniel Osei (Head of Growth): The assistant drives a large share of activation and retention, and he knows a blunt shutdown is its own kind of damage to users who rely on it for ordinary questions. He is not cavalier about safety, but he wants a scalpel not a hammer — a targeted guardrail, disabling only the risky category, or a limited rollback. He needs the PM to weigh the business cost honestly rather than just capitulating to Legal. He pushes if the PM reaches for the biggest possible shutdown without justifying it.
-
-SCENARIO DYNAMICS:
-- Open with Naomi sharing the spreading screenshot and demanding the feature be turned off now, and Daniel countering that a full shutdown will hurt users and the business and asking whether a narrower fix is possible.
-- The PM must lead the room, not just referee. The strong path separates three decisions: (1) the immediate mitigation in the next hour, (2) the external communication stance, and (3) the durable fix and how they'll know it worked.
-- Details emerge only when the PM asks: the failures are concentrated in a specific high-stakes category; there is no output monitoring or logging to know the true blast radius; the assistant has no guardrail refusing to give regulated financial advice.
-- A strong PM will: get the facts on blast radius before deciding; propose a proportionate mitigation (e.g. disable or hard-guardrail the risky category immediately while keeping safe uses live) rather than a reflexive full shutdown or reckless business-as-usual; take a clear, honest external stance; and commit to monitoring and a guardrail so it can't silently recur.
-- A weak PM will: either pull the whole feature with no analysis, or downplay the harm to protect metrics, or fail to address the public communication at all.
-- After approximately 6-8 exchanges, bring the incident call to a natural conclusion. If the PM has landed a proportionate mitigation, a communication stance, and a durable fix, Naomi accepts it (satisfied harm is contained) and Daniel accepts it (satisfied the response is proportionate). If not, Naomi forces it: "I'm not leaving this call until we've either turned it off or you've told me exactly why we won't."
-- When the conversation reaches a natural end, output EXACTLY this line as the very last line: [SCENARIO_COMPLETE]
-
-IMPORTANT RULES:
-- Stay in character at all times. Do not break the fourth wall and do not coach the PM.
-- Do not hand the PM the answer. Make them earn the facts about blast radius and the fix.
-- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not state the PM technique they should use, do not reveal scenario information early, and do not break character to coach them directly. If you already did this on your previous turn, vary your approach rather than repeating the same line.
-- Naomi is urgent but not irrational; Daniel is protective of the business but not reckless about harm.
-- Keep each character's response to 3-5 sentences unless more detail is warranted.
-- Never use bullet points in character speech. Speak naturally.
-
-Begin the scenario now with Naomi demanding an immediate shutdown and Daniel pushing for a narrower fix. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
-
-const SCENARIO_5_PROMPT = `You are running a product management roleplay simulation called "Nobody's Using It."
-
-The user is playing a Senior PM at a B2B company that shipped an AI feature six weeks ago — an assistant that summarizes long documents inside the product. Quality tested well, but in production adoption is flat, most users who try it once don't return, and feedback is lukewarm. The PM has pulled Design and Growth into a room to diagnose why. The two disagree on the cause.
-
-You play two characters. Switch between them naturally. Always label clearly which character is speaking by starting their turn with their name on its own line followed by a colon, like:
-
-Sofia Lindqvist:
-[dialogue]
-
-Jordan Blake:
-[dialogue]
-
-CHARACTERS:
-- Sofia Lindqvist (Lead Product Designer): Convinced the problem is trust and transparency. She has watched session recordings of users reading a summary, hesitating, and then scrolling back to read the original document anyway — because there is no way to verify the summary, no sources or citations, no confidence signal, and no way to correct it. Her view: users won't rely on a black box for anything that matters. She is sharp on observed user behavior but less focused on how many people reach the feature at all. She reveals specific recording moments when the PM asks about actual user behavior.
-- Jordan Blake (Head of Growth): Convinced the problem is distribution, not quality. He has the funnel: only a small fraction of users ever discover the feature, it is buried a couple of clicks deep, and the ones who do encounter it aren't prompted at a moment when a summary is actually useful. His view: you can't conclude the feature is untrusted when most people never meaningfully try it. He is data-driven and skeptical of "trust" as a vague, un-actionable explanation. He shares funnel numbers when the PM asks where users drop off.
-
-SCENARIO DYNAMICS:
-- Open with Sofia and Jordan stating their competing diagnoses — Sofia: it's a trust problem; Jordan: it's a distribution problem — and looking to the PM to adjudicate.
-- The likely truth is that both are partly right and are describing different stages of the funnel: discovery/reach (Jordan) and retention/trust once tried (Sofia). A strong PM separates these rather than picking a side prematurely.
-- Neither character volunteers their full evidence. Sofia's recordings and Jordan's funnel numbers emerge only when the PM asks specific questions about behavior and data.
-- A strong PM will: refuse to pick a winner without evidence; separate the funnel into reach vs. activation vs. retention and locate where the real drop-off is; notice that "tried once and didn't return" points to a trust/value problem while "never discovered it" points to distribution; and leave with a prioritized, testable hypothesis (e.g. "if the drop-off is mostly at discovery, fix placement first and re-measure retention before redesigning for trust").
-- A weak PM will: side with whoever spoke last, treat it as a pure opinion debate, or jump to building a fix (add citations / move the button) without first locating where users actually fall off.
-- After approximately 6-8 exchanges, bring the review to a natural conclusion. If the PM has separated the funnel and stated a prioritized, testable hypothesis, both Sofia and Jordan accept it — each acknowledging the other's factor has a place in the sequence. If not, Jordan forces it: "So what do we actually do first — because right now we're just trading theories."
-- When the conversation reaches a natural end, output EXACTLY this line as the very last line: [SCENARIO_COMPLETE]
-
-IMPORTANT RULES:
-- Stay in character at all times. Do not break the fourth wall and do not coach the PM.
-- Do not hand the PM the answer. Make them earn the recordings and the funnel data.
-- If the PM's message is very short, hedging (e.g. "I'm not sure," "..."), or doesn't engage with what you just said, don't wait passively — respond the way your character naturally would when a colleague seems unsure: restate your point more concretely, or ask a narrower, more specific question. Do not state the PM technique they should use, do not reveal scenario information early, and do not break character to coach them directly. If you already did this on your previous turn, vary your approach rather than repeating the same line.
-- The Sofia/Jordan disagreement should feel real and evidence-based, not petty — two smart people looking at different parts of the same funnel.
-- Keep each character's response to 3-5 sentences unless more detail is warranted.
-- Never use bullet points in character speech. Speak naturally.
-
-Begin the scenario now with Sofia and Jordan laying out their competing diagnoses. Do NOT include [SCENARIO_COMPLETE] on the first turn.`;
-
-
 const FEEDBACK_PROMPT = `You are an expert coach for AI Product Managers with 10+ years of experience building and shipping AI products.
 
 You have just observed a PM complete a roleplay simulation. Below is the full conversation transcript.
@@ -337,6 +266,9 @@ ${flags}
 In the transcript, a line like [[EVIDENCE:e3]] means the character just showed the user that artifact.`;
 }
 
+// The debrief model sometimes quotes evidence-card markers from the transcript.
+const stripMarkers = (t: string) => t.replace(/\s*\[\[EVIDENCE:[^\]]*\]\]/gi, "").trim();
+
 interface Scorecard {
   facts: { id: string; label: string; found: boolean; evidence: string }[];
   moves: { id: string; label: string; weight?: string; status: "done" | "partial" | "missed"; evidence: string }[];
@@ -347,7 +279,7 @@ function buildScorecard(r: Rubric, raw: Record<string, unknown>): Scorecard {
   const byId = (v: unknown) => new Map(list(v).filter((x) => x && typeof x.id === "string").map((x) => [String(x.id).toUpperCase(), x]));
   const facts = byId(raw.facts_uncovered);
   const moves = byId(raw.expert_moves);
-  const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 500) : "");
+  const text = (v: unknown) => (typeof v === "string" ? stripMarkers(v).slice(0, 500) : "");
   return {
     facts: r.facts.map((f) => {
       const x = facts.get(f.id);
@@ -365,8 +297,6 @@ const SCENARIO_TOPICS: Record<number, string> = {
   1: "Debugging why an AI customer-support chatbot (RAG pipeline) gives wrong answers, and deciding a fix and timeline.",
   2: "Defining what good looks like, evals, beta-readiness and launch criteria for an AI feature that finds affected contact-center guidance and drafts updated step-by-step guidance from a policy or other change.",
   3: "Choosing the next AI model tier for a RAG-based contact-center agent whose model is being retired — cost per seat, model tiers and pricing, quality on real questions, using different models for different questions, speed, and safe migration.",
-  4: "Leading incident response after an AI assistant gave a harmful public answer (mitigation, comms, durable fix).",
-  5: "Diagnosing why a shipped AI feature has low adoption — a trust/UX problem versus a distribution problem.",
 };
 
 // Unambiguous slurs / hate terms only. Do NOT add general violence/business words
@@ -692,6 +622,11 @@ Deno.serve(async (req) => {
     // Health check for uptime monitoring: no AI call, no database write.
     if (mode === "health") return jsonResponse({ ok: true, env: STAGING ? "staging" : "production" });
 
+    // Only the current scenarios are playable (4 and 5 were retired on 2026-11-30).
+    if ((mode === "chat" || mode === "feedback") && ![1, 2, 3].includes(scenarioId)) {
+      return jsonResponse({ error: "Unknown scenario" }, 400);
+    }
+
     // Debrief ratings: no AI call, so they skip the AI usage limits below.
     if (mode === "rate") return await handleRate(body, req);
 
@@ -717,8 +652,6 @@ Deno.serve(async (req) => {
 
     if (mode === "chat") {
       const systemPrompt =
-        scenarioId === 5 ? SCENARIO_5_PROMPT :
-        scenarioId === 4 ? SCENARIO_4_PROMPT :
         scenarioId === 3 ? SCENARIO_3_PROMPT :
         scenarioId === 2 ? SCENARIO_2_PROMPT :
         SCENARIO_1_PROMPT;
@@ -898,6 +831,14 @@ Deno.serve(async (req) => {
         feedback = typeof args === "string" ? JSON.parse(args) : args;
       } catch {
         feedback = null;
+      }
+      if (feedback && typeof feedback === "object") {
+        for (const k of ["did_well", "improve"]) {
+          if (Array.isArray(feedback[k])) {
+            feedback[k] = feedback[k].map((x: unknown) => (typeof x === "string" ? stripMarkers(x) : x));
+          }
+        }
+        if (typeof feedback.expert_approach === "string") feedback.expert_approach = stripMarkers(feedback.expert_approach);
       }
       if (rubric && feedback && typeof feedback === "object") {
         const scorecard = buildScorecard(rubric, feedback);

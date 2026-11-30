@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 import { Scenario, SCENARIOS } from "@/lib/scenarios";
-import { RagIcon, EvalsIcon, EconomicsIcon, SafetyIcon, AdoptionIcon } from "@/components/ScenarioIcons";
+import { RagIcon, EvalsIcon, EconomicsIcon } from "@/components/ScenarioIcons";
 import TopNav from "@/components/TopNav";
 
 const ICON_MAP = {
   rag: RagIcon,
   evals: EvalsIcon,
   economics: EconomicsIcon,
-  safety: SafetyIcon,
-  adoption: AdoptionIcon,
 } as const;
 
 export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void }) {
@@ -44,7 +42,7 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {SCENARIOS.map((s, i) => {
             const Icon = ICON_MAP[s.iconKey];
             return (
@@ -54,6 +52,8 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
                 icon={<Icon className="h-10 w-10 text-foreground/80" />}
                 title={s.title}
                 description={s.shortDescription}
+                difficulty={s.difficulty}
+                time={s.time}
                 delay={i * 120}
               />
             );
@@ -71,11 +71,13 @@ export default function Landing({ onSelect }: { onSelect: (s: Scenario) => void 
 }
 
 function ScenarioCard({
-  icon, title, description, onClick, delay,
+  icon, title, description, difficulty, time, onClick, delay,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
+  difficulty: string;
+  time: string;
   onClick: () => void;
   delay: number;
 }) {
@@ -94,14 +96,14 @@ function ScenarioCard({
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-foreground/80">
-            Intermediate
+            {difficulty}
           </span>
-          <span className="mono text-[11px] text-muted-foreground">~10 min</span>
+          <span className="mono text-[11px] text-muted-foreground">{time}</span>
         </div>
       </div>
 
       <h3 className="mt-6 text-2xl font-semibold tracking-tight">{title}</h3>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground line-clamp-3 min-h-[4.5rem]">{description}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground min-h-[4.5rem] flex-1">{description}</p>
 
       <button
         onClick={onClick}

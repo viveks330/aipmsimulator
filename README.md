@@ -68,7 +68,7 @@ Each scenario is a two-character meeting with built-in tension. The characters w
 
 ## Scenario library
 
-The scenarios span the AI product lifecycle — **build it → measure it → scale it → protect it → grow it**:
+Three scenarios today, each built around a decision AI PMs face in real life (more are in development):
 
 | # | Scenario | The skill it trains | You're in the room with |
 
@@ -76,15 +76,11 @@ The scenarios span the AI product lifecycle — **build it → measure it → sc
 
 | 1 | **RAG Gone Wrong** | Debugging a live AI system under pressure; root-causing a RAG pipeline | AI Engineer · Head of Customer Success |
 
-| 2 | **Evals Under Pressure** | Defining "good enough" and a go/no-go quality bar before shipping | Engineering Lead · VP of Product |
+| 2 | **Evals Before Launch** | Defining what good looks like with a domain expert, gating a beta on evals, and running the beta as a feedback loop | ML Engineering Lead · Head of Knowledge at the beta customer |
 
-| 3 | **Ship It Cheaper** | AI product economics — cost/latency/quality trade-offs at scale | Director of BizOps/Finance · Staff Engineer |
+| 3 | **AI Unit Economics** | Choosing a model tier by cost per seat — upgrade, step down, or mix — and migrating safely | Head of Pricing & Deal Desk · ML Platform Lead |
 
-| 4 | **The Bad Answer** | Responsible-AI incident response — guardrails, mitigation, comms | Head of Trust & Safety · Head of Growth |
-
-| 5 | **Nobody's Using It** | Diagnosing AI adoption — trust/UX vs. distribution | Lead Product Designer · Head of Growth |
-
-**Quick Reads** — each scenario has a companion explainer (RAG, AI evals, AI product economics, AI safety & guardrails, AI adoption & trust): short, practical primers on the concept behind the scenario, with a one-click jump into practicing it.
+**Quick Reads** — short, practical primers on the concepts behind the scenarios (RAG, AI evals, AI product economics), each with a one-click jump into practicing it, plus two standalone reads on AI safety & guardrails and AI adoption & trust.
 
 ---
 

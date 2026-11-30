@@ -234,11 +234,6 @@ export const READS: Read[] = [
     ],
     takeaway:
       "In an AI incident, get the facts on blast radius before you react. Respond proportionately (targeted guardrail beats reflexive shutdown), speak honestly to users about what happened, and treat monitoring plus guardrails as the durable fix — a one-time patch just resets the clock until the next incident.",
-    scenario: {
-      id: 4,
-      name: "The Bad Answer",
-      blurb: "Your AI gave a harmful, public answer. Lead the response before it escalates.",
-    },
   },
   {
     slug: "adoption",
@@ -279,11 +274,6 @@ export const READS: Read[] = [
     ],
     takeaway:
       "Before building a fix, locate where users actually fall off. Distribution problems and trust problems look the same on a usage chart but need opposite fixes — diagnose the funnel first, then design. And for AI specifically, the UI around the output (citations, confidence, editability) often drives trust more than the model quality does.",
-    scenario: {
-      id: 5,
-      name: "Nobody's Using It",
-      blurb: "The model works but nobody uses it. Diagnose trust vs distribution before building more.",
-    },
   },
 ];
 

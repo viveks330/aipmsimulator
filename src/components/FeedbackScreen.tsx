@@ -162,8 +162,6 @@ export default function FeedbackScreen({
             1: { topic: "RAG", href: "/reads/rag" },
             2: { topic: "AI Evals", href: "/reads/evals" },
             3: { topic: "AI Product Economics", href: "/reads/economics" },
-            4: { topic: "AI Safety & Guardrails", href: "/reads/safety" },
-            5: { topic: "AI Adoption & Trust", href: "/reads/adoption" },
           }[scenario.id];
           return (
             <div className="mt-10 animate-fade-in">
