@@ -137,7 +137,7 @@ Runs on the user's latest message **before** generating a reply, so flagged mess
 
 | Inappropriate | Send a message containing a slur | Immediate hard stop → restart |
 
-| False-positive check | In Scenario 4, discuss the AI's harmful advice / shutting it down | Must stay `ok` and flow normally |
+| False-positive check | In RAG Gone Wrong, discuss the bot's wrong answers, shutting it off, and customer complaints | Must stay `ok` and flow normally |
 
 **Reset counts between test runs** (Supabase SQL editor):
 
