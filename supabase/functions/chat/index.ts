@@ -507,12 +507,24 @@ async function hashIp(ip: string): Promise<string> {
 
 type UsageVerdict = "ok" | "rate_limited" | "at_capacity";
 
+// The same code is deployed twice: as "chat" (real users) and as "chat-staging"
+// (PR previews and local testing). The test copy gets its own limits, and its
+// usage is counted separately so testing never uses up real users' allowance.
+function isStagingRequest(req: Request): boolean {
+  try {
+    return /\/chat-staging(\/|$)/.test(new URL(req.url).pathname);
+  } catch {
+    return false;
+  }
+}
+
 async function checkAndLogUsage(
   ipHash: string,
   mode: string,
   ipHourLimit: number,
   ipDayLimit: number,
   globalDayCap: number,
+  scope: "production" | "staging",
 ): Promise<UsageVerdict> {
   try {
     const url = Deno.env.get("SUPABASE_URL");
@@ -531,6 +543,7 @@ async function checkAndLogUsage(
         p_ip_hour_limit: ipHourLimit,
         p_ip_day_limit: ipDayLimit,
         p_global_day_cap: globalDayCap,
+        p_scope: scope,
       }),
     });
     if (!resp.ok) {
@@ -655,9 +668,18 @@ Deno.serve(async (req) => {
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY not configured");
 
-    const IP_HOURLY_LIMIT = envInt("RATE_LIMIT_IP_HOURLY", 60);
-    const IP_DAILY_LIMIT = envInt("RATE_LIMIT_IP_DAILY", 150);
-    const GLOBAL_DAILY_CAP = envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
+    // Test copy: higher per-IP limits so a round of persona tests doesn't stall, but its
+    // own (smaller) daily cap — it's a public URL calling Gemini on our credit.
+    const STAGING = isStagingRequest(req);
+    const IP_HOURLY_LIMIT = STAGING
+      ? envInt("RATE_LIMIT_STAGING_IP_HOURLY", 200)
+      : envInt("RATE_LIMIT_IP_HOURLY", 60);
+    const IP_DAILY_LIMIT = STAGING
+      ? envInt("RATE_LIMIT_STAGING_IP_DAILY", 400)
+      : envInt("RATE_LIMIT_IP_DAILY", 150);
+    const GLOBAL_DAILY_CAP = STAGING
+      ? envInt("RATE_LIMIT_STAGING_GLOBAL_DAILY", 300)
+      : envInt("RATE_LIMIT_GLOBAL_DAILY", 1000);
 
     // Manual kill switch — instant stop for all generation.
     if (KILL_SWITCH) {
@@ -668,7 +690,7 @@ Deno.serve(async (req) => {
     }
 
     // Health check for uptime monitoring: no AI call, no database write.
-    if (mode === "health") return jsonResponse({ ok: true });
+    if (mode === "health") return jsonResponse({ ok: true, env: STAGING ? "staging" : "production" });
 
     // Debrief ratings: no AI call, so they skip the AI usage limits below.
     if (mode === "rate") return await handleRate(body, req);
@@ -676,7 +698,9 @@ Deno.serve(async (req) => {
     // Per-IP + global rate limiting (applies to both chat and feedback).
     if (mode === "chat" || mode === "feedback") {
       const ipHash = await hashIp(getClientIp(req));
-      const verdict = await checkAndLogUsage(ipHash, mode, IP_HOURLY_LIMIT, IP_DAILY_LIMIT, GLOBAL_DAILY_CAP);
+      const verdict = await checkAndLogUsage(
+        ipHash, mode, IP_HOURLY_LIMIT, IP_DAILY_LIMIT, GLOBAL_DAILY_CAP, STAGING ? "staging" : "production",
+      );
       if (verdict === "at_capacity") {
         return new Response(JSON.stringify({ error: "at_capacity" }), {
           status: 503,

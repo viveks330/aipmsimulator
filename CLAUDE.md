@@ -7,7 +7,9 @@ function (`supabase/functions/chat/index.ts`) that calls the Google Gemini API d
 - Work on a branch, open a PR against `main`. CI (`.github/workflows/ci.yml`) runs on every PR;
   Vercel posts a preview link. CI also deploys the PR's edge function as a test copy,
   `chat-staging`; previews (and local dev with `VITE_CHAT_FUNCTION="chat-staging"` in `.env.local`)
-  talk to it, so new prompts can be tried before merge. It shares the production database.
+  talk to it, so new prompts can be tried before merge. It shares the production database but
+  has its own rate limits (200/hour per IP, 300/day total by default) that don't count against real
+  users — see SAFETY.md. Persona test rounds of ~10 conversations fit comfortably.
 - **Merging to `main` deploys everything**: Vercel builds the site; the `deploy-backend` job runs
   `supabase db push` and `supabase functions deploy chat` (needs repo secret `SUPABASE_ACCESS_TOKEN`).
 - The repo owner reviews and merges. Don't merge PRs or push to `main` directly.
