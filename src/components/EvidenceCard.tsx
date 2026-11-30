@@ -44,7 +44,7 @@ export default function EvidenceCard({ card, sharedBy }: { card: Card; sharedBy:
                 <thead>
                   <tr className="border-b border-white/[0.08]">
                     {card.columns.map((c) => (
-                      <th key={c} className="mono whitespace-nowrap pb-2 pr-4 text-[10px] font-normal uppercase tracking-[0.12em] text-primary">
+                      <th key={c} className="mono pb-2 pr-4 align-bottom text-[10px] font-normal uppercase leading-snug tracking-[0.12em] text-primary">
                         {c}
                       </th>
                     ))}
@@ -54,7 +54,7 @@ export default function EvidenceCard({ card, sharedBy }: { card: Card; sharedBy:
                   {card.rows.map((r) => (
                     <tr key={r.join("|")} className="border-b border-white/[0.04] last:border-0">
                       {r.map((cell, i) => (
-                        <td key={i} className={`py-2 pr-4 align-top leading-snug ${i === 0 ? "text-foreground/90" : "whitespace-nowrap text-foreground/80"}`}>
+                        <td key={i} className={`py-2 pr-4 align-top leading-snug ${i === 0 ? "min-w-[11rem] text-foreground/90" : "whitespace-nowrap text-foreground/80"}`}>
                           {cell}
                         </td>
                       ))}
