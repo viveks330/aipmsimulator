@@ -133,46 +133,65 @@ export const READS: Read[] = [
     slug: "economics",
     title: "AI Product Economics",
     description:
-      "Why your AI feature's unit economics can quietly break — and how PMs fix cost without wrecking quality.",
-    readTime: "4 min read",
+      "Why your AI feature's unit economics can quietly break — and how PMs choose models to fix cost without wrecking quality.",
+    readTime: "5 min read",
     iconKey: "economics",
     sections: [
       {
         heading: "What inference cost actually is",
         paragraphs: [
-          "Every time your feature calls a model, you pay for it. Most providers charge per token — roughly, per word — for both what you send in (the prompt and context) and what the model sends back. That per-call cost is small in isolation and easy to ignore in a demo.",
-          "It stops being small when the feature works. Cost scales with cost-per-request × volume, and both usually grow together: successful features drive more usage, more usage means longer prompts and more retries, and the bill compounds faster than revenue. This is why AI features can look profitable at launch and margin-negative six months later.",
+          "Every time your feature calls a model, you pay for it. Providers charge per token — roughly, per word or word-piece — for what you send in (the instructions, retrieved documents and conversation so far) and for what the model sends back. One call costs fractions of a cent, which is easy to ignore in a demo.",
+          "It stops being small when the feature works. Successful features get used more often, with longer conversations, and the bill grows faster than revenue. That's why AI features can look healthy at launch and turn unprofitable six months later.",
         ],
       },
       {
-        heading: "The cost / latency / quality triangle",
+        heading: "Cost per seat: the number that matters",
         paragraphs: [
-          "Cost, latency, and quality trade off against each other. Bigger models are usually higher quality but slower and more expensive. Smaller models are cheaper and faster but weaker on the hardest requests. Prompts that carry a lot of context produce better answers but cost more per call.",
-          "The trap is treating this as a single global setting — a blanket downgrade to the cheapest model to hit a cost target, or a blanket upgrade to the best model to hit a quality target. In production, the right setting is almost never uniform across all requests.",
+          "Price per token is the provider's number; your number is cost per customer unit — per seat, per conversation or per resolved case — compared with what you charge for it. If an AI add-on sells for $30 per agent per month and costs $19 to run, the margin is already thin, and it gets worse as agents use it more.",
+          "So when a model decision comes up, translate every option into cost per seat (or per conversation) before debating it. \"A twentieth of the price per token\" and \"10% cheaper per seat\" can describe the same choice.",
         ],
       },
       {
-        heading: "The main levers",
+        heading: "Model tiers: the price–quality trade-off",
         paragraphs: [
-          "Route by difficulty. Most requests are easy and can be served by a smaller, cheaper model; only the hard ones need the premium model. A router or cascade (try small first, escalate on low confidence) captures most of the savings without touching the hard-tail quality.",
-          "Cache repeated requests. A surprising share of production traffic is near-duplicate. Response caching for common queries and prompt caching for shared system prompts both cut cost and latency at once, with no quality risk.",
-          "Trim the prompt. Long system prompts and context windows are paid for on every call. Shortening them, removing dead instructions, and passing only the context a request actually needs is often the fastest cost win. Streaming shorter outputs (or capping length) helps too.",
+          "Most providers offer tiers: a small, fast, cheap model; a middle tier that balances quality and price; and a top tier for the hardest work. The gap is large — a small model can cost a twentieth of the middle tier per token.",
+          "Newer generations shift the lines. A new small model often matches the previous generation's middle tier on everyday questions, and a new middle tier may be cheaper per token than the old one. But check the fine print: newer models can count the same text as more tokens, so \"cheaper per token\" isn't always \"cheaper per question.\"",
         ],
       },
       {
-        heading: "Define the quality floor first",
+        heading: "Use the right model for each job",
         paragraphs: [
-          "Any cost cut can degrade output, and the degradation is often invisible in aggregate metrics — it shows up as slow churn, not a broken dashboard. Before making a cut, define what a regression looks like: a golden set of representative requests, a measurable quality bar (human-rated, LLM-as-judge, or task-specific), and a canary rollout that would catch a drop.",
-          "This turns cost work from a gamble into an engineering problem. You know what you're trading and you can prove you didn't cross the line.",
+          "The trap is treating model choice as one global setting — everything on the cheapest model to hit a cost target, or everything on the best model to protect quality. Most products send a mix of easy and hard work.",
+          "Route simple questions to the small model and keep the stronger model for the hard minority — you keep quality where it matters and pay small-model prices for most traffic. The same applies to supporting jobs: guardrails that check questions for off-topic, inappropriate or personal data are classification tasks and usually run well on the smallest tier.",
+          "Other levers stack on top: send less with each call (fewer retrieved documents, a summary instead of the full conversation), cache repeated requests, and cap answer length.",
+        ],
+      },
+      {
+        heading: "Set the bar against today, then migrate safely",
+        paragraphs: [
+          "When you change models, the useful question is usually \"is this at least as good as what users get today?\" — measured on your own real questions, split by type, not on a provider benchmark. Averages hide problems: a model that's fine on 80% of questions can fail badly on the 20% that matter most.",
+          "Then migrate like any risky change: re-tune prompts for the new model, replay real conversations, roll out to a small group first, watch user signals such as thumbs-down and escalations, and keep a quick way back.",
+        ],
+      },
+      {
+        heading: "A counter-example: better and cheaper",
+        paragraphs: [
+          "Sometimes the decision is easy. The next version of the small model you already use can be both better and cheaper — an upgrade that cuts cost. Still check it on your own questions, re-tune what you send, and confirm it actually brings cost per seat to where you need it.",
+        ],
+      },
+      {
+        heading: "How this looks with real models (as of November 2026)",
+        paragraphs: [
+          "This snapshot will date — prices and models change with every release. In Anthropic's Claude family, for example: Claude Sonnet 4.5 (middle tier, launched at $3 / $15 per million input / output tokens) was retired on November 30, 2026; its successor Claude Sonnet 5.5 costs $2 / $10, and the small Claude Haiku 5.5 costs $0.10 / $0.50 for prompts up to 100K tokens. The 5-series models count the same text as roughly 30% more tokens than earlier ones, which narrows the real saving per question. Other providers follow the same tiered pattern.",
         ],
       },
     ],
     takeaway:
-      "Don't treat all requests the same. Segment by difficulty, take the cheap safe wins first (caching, prompt trimming, routing easy requests to smaller models), and never cut cost without a quality bar you can measure a regression against — otherwise you'll ship a silent downgrade you only notice in churn.",
+      "Translate every model option into cost per seat before you debate it, measure quality against what users get today on your own questions, and use different models for different jobs — small for the easy majority, stronger for the hard minority. Then migrate like any risky change: test on real conversations, roll out small, and keep a way back.",
     scenario: {
       id: 3,
-      name: "Ship It Cheaper",
-      blurb: "A popular AI feature is going margin-negative. Cut cost without breaking quality.",
+      name: "AI Unit Economics",
+      blurb: "Your AI agent's model is being retired. Upgrade the tier or step down — do the math before you decide.",
     },
   },
   {

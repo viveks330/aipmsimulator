@@ -1,9 +1,10 @@
-import { FileText, Mail, Columns2 } from "lucide-react";
+import { FileText, Mail, Columns2, Table2 } from "lucide-react";
 import type { EvidenceCard as Card } from "@/lib/evidence";
 
 /** An artifact a character puts on the table, shown under their message. */
 export default function EvidenceCard({ card, sharedBy }: { card: Card; sharedBy: string }) {
-  const Icon = card.kind === "metric" ? FileText : card.kind === "message" ? Mail : Columns2;
+  const Icon =
+    card.kind === "metric" ? FileText : card.kind === "message" ? Mail : card.kind === "table" ? Table2 : Columns2;
   return (
     <div className="ml-12 max-w-[85%] animate-slide-up">
       <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
@@ -33,6 +34,36 @@ export default function EvidenceCard({ card, sharedBy }: { card: Card; sharedBy:
             {card.lines.map((l) => (
               <p key={l} className="text-[14px] leading-relaxed text-foreground/90">{l}</p>
             ))}
+          </div>
+        )}
+
+        {card.kind === "table" && (
+          <div className="px-4 py-3">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-white/[0.08]">
+                    {card.columns.map((c) => (
+                      <th key={c} className="mono whitespace-nowrap pb-2 pr-4 text-[10px] font-normal uppercase tracking-[0.12em] text-primary">
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {card.rows.map((r) => (
+                    <tr key={r.join("|")} className="border-b border-white/[0.04] last:border-0">
+                      {r.map((cell, i) => (
+                        <td key={i} className={`py-2 pr-4 align-top leading-snug ${i === 0 ? "text-foreground/90" : "whitespace-nowrap text-foreground/80"}`}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {card.note && <p className="mt-3 text-[13px] italic leading-relaxed text-muted-foreground">{card.note}</p>}
           </div>
         )}
 
