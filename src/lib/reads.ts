@@ -118,9 +118,9 @@ export const READS: Read[] = [
       {
         heading: "A concrete example",
         paragraphs: [
-          "A contact-center knowledge platform builds an AI feature that reads a policy change, finds every process it affects, and drafts updated step-by-step guidance for agents. The demo scores 94% — but that's how similar drafts read to human ones, on 20 hand-picked short policies.",
-          "A strong PM defines good with the customer's knowledge lead (every required step present, numbers exact, nothing invented, finds everything the manual check finds), builds a test set from past manual impact checks and audit corrections, and sets a bar the feature must pass before the beta starts.",
-          "During the beta, every author edit is logged, failures go into the test set each week, evals rerun after every fix, and the criteria for general launch are agreed up front.",
+          "A procurement software company builds an AI feature that reads vendor contracts and pulls out the obligations that matter: renewal dates, notice periods, price increases. Internal testers rate its summaries 4.5 out of 5. But they were rating how clearly the summaries read, on contracts they picked themselves.",
+          "A strong PM starts with the customer's legal operations lead. For her, good means every obligation is found, every date and amount matches the contract exactly, and nothing is invented. The worst failure isn't a clumsy summary. It's a renewal date the AI never flagged, because nobody checks the clause the AI didn't show them.",
+          "So the test set comes from contracts her team has already reviewed by hand, where the full list of obligations is known. Before any customer pilots it, the AI must find at least as many obligations as her team did, with zero wrong dates. During the pilot, every correction a user makes is logged and added to the test set, evals rerun after each fix, and the bar for general launch is agreed before the pilot starts.",
         ],
       },
       {
