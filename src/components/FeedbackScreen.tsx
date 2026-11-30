@@ -7,6 +7,8 @@ import { Feedback, formatDebrief } from "@/lib/debrief";
 import DebriefRating from "@/components/DebriefRating";
 import Scorecard from "@/components/Scorecard";
 import { stripEvidence } from "@/lib/evidence";
+import PracticeNext from "@/components/PracticeNext";
+import { FocusItem, PRACTICE, focusMoves } from "@/lib/practice";
 
 interface ApiMsg { role: "user" | "assistant"; content: string }
 
@@ -17,7 +19,8 @@ export default function FeedbackScreen({
 }: {
   scenario: Scenario;
   transcript: ApiMsg[];
-  onRetry: () => void;
+  /** Restart the scenario; `focus` carries the moves to practice into the next attempt. */
+  onRetry: (focus?: FocusItem[]) => void;
   onHome: () => void;
 }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -153,6 +156,14 @@ export default function FeedbackScreen({
           </div>
         )}
 
+        {feedback && PRACTICE[scenario.id] && feedback.scorecard && (
+          <PracticeNext
+            focus={focusMoves(scenario.id, feedback.scorecard)}
+            template={PRACTICE[scenario.id]?.template}
+            onRetryWithFocus={(focus) => onRetry(focus)}
+          />
+        )}
+
         {feedback && (
           <DebriefRating scenarioId={scenario.id} feedback={feedback} transcript={transcript} />
         )}
@@ -193,7 +204,7 @@ export default function FeedbackScreen({
             </button>
           )}
           <button
-            onClick={onRetry}
+            onClick={() => onRetry()}
             className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.06]"
           >
             Try Again

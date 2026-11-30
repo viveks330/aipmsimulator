@@ -78,6 +78,32 @@ export default function ReadPost() {
           <p className="mt-3 text-[17px] leading-[1.75] text-foreground/90">{read.takeaway}</p>
         </aside>
 
+        {read.furtherReading && read.furtherReading.length > 0 && (
+          <section className="mt-12">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Go deeper</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Hand-picked pieces worth your time.</p>
+            <ul className="mt-5 space-y-3">
+              {read.furtherReading.map((r) => (
+                <li key={r.url}>
+                  <a
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.04]"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[16px] font-medium text-foreground group-hover:text-primary">{r.title}</span>
+                      <span aria-hidden className="text-muted-foreground group-hover:text-primary">↗</span>
+                    </div>
+                    <div className="mono mt-1 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">{r.author}</div>
+                    <p className="mt-2 text-[14px] leading-relaxed text-foreground/75">{r.why}</p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Try the Scenario callout */}
         {read.scenario && (
           <div className="mt-12 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.08] to-primary/[0.02] p-6 shadow-[0_0_40px_-15px_hsl(var(--primary)/0.6)]">

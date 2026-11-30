@@ -1,9 +1,11 @@
 import { Scenario } from "@/lib/scenarios";
+import type { FocusItem } from "@/lib/practice";
 
 export default function Brief({
-  scenario, onStart, onBack,
+  scenario, focus = [], onStart, onBack,
 }: {
   scenario: Scenario;
+  focus?: FocusItem[];
   onStart: () => void;
   onBack: () => void;
 }) {
@@ -23,6 +25,24 @@ export default function Brief({
         <div className="animate-slide-up">
           <span className="mono text-[11px] uppercase tracking-[0.2em] text-primary">{scenario.code}</span>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">{scenario.title}</h1>
+
+          {focus.length > 0 && (
+            <div className="mt-8 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.10] to-primary/[0.02] p-5">
+              <div className="mono text-[11px] uppercase tracking-[0.2em] text-primary">Your focus this time</div>
+              <ol className="mt-3 space-y-3">
+                {focus.map((f, i) => (
+                  <li key={f.id} className="flex gap-3">
+                    <span className="mono mt-0.5 text-[12px] text-primary/80">{i + 1}</span>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-medium text-foreground">{f.label}</div>
+                      <div className="mt-0.5 text-[13.5px] leading-relaxed text-muted-foreground">{f.lesson.expert}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-[12.5px] text-muted-foreground">You'll be able to see this list during the meeting too.</p>
+            </div>
+          )}
 
           <Section label="The Situation">
             <div className="space-y-4 text-[15px] leading-relaxed text-foreground/85">
