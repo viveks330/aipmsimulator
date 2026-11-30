@@ -66,7 +66,19 @@ Protects against (a) one user abusing the system, and (b) aggregate demand/abuse
 
 - Table `public.api_usage` — one row per counted AI request: `ip_hash`, `mode` (`chat`/`feedback`), `created_at`. RLS on, no public policies (service role only). Doubles as basic traffic analytics.
 
-- Function `public.check_and_log_usage(...)` — the atomic count-and-log logic.
+- Function `public.check_and_log_usage(...)` — the atomic count-and-log logic. Takes a `p_scope` (`production` by default, or `staging`) so test traffic is counted separately.
+
+### Test traffic (`chat-staging`)
+
+The same edge function is also deployed as **`chat-staging`** — PR previews and local testing use it. It detects this from its URL and applies **separate limits**, and its requests are logged as `staging:chat` / `staging:feedback` so they **never count against real users'** per-IP or daily limits:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RATE_LIMIT_STAGING_IP_HOURLY` | `200` | Per-IP hourly limit for test traffic (enough for a round of persona tests). |
+| `RATE_LIMIT_STAGING_IP_DAILY` | `400` | Per-IP daily limit for test traffic. |
+| `RATE_LIMIT_STAGING_GLOBAL_DAILY` | `300` | Daily cap for **all** test traffic combined. `chat-staging` is a public URL calling Gemini on our credit, so this bounds what misuse could cost. |
+
+`{"mode":"health"}` returns `{"ok":true,"env":"staging"}` on the test copy and `"production"` on `chat`. `KILL_SWITCH` stops both.
 
 ---
 
@@ -147,4 +159,4 @@ Remember to restore production values (`60` / `150` / `1000`, `KILL_SWITCH` unse
 
 - Frontend: roleplay chat component — `OFF_TOPIC_LIMIT`, warning/hard-stop/at-capacity/rate-limit UI.
 
-- Secrets (Supabase → project settings): `RATE_LIMIT_IP_HOURLY`, `RATE_LIMIT_IP_DAILY`, `RATE_LIMIT_GLOBAL_DAILY`, `KILL_SWITCH`, `RATE_LIMIT_SALT`, plus `GEMINI_API_KEY` (Gemini API, prepaid — an empty balance makes every AI call fail with "AI service unavailable") and optional model overrides `GEMINI_CHAT_MODEL`, `GEMINI_FEEDBACK_MODEL`, `GEMINI_GUARDRAIL_MODEL`. Set with `supabase secrets set`.
+- Secrets (Supabase → project settings): `RATE_LIMIT_IP_HOURLY`, `RATE_LIMIT_IP_DAILY`, `RATE_LIMIT_GLOBAL_DAILY`, the test-traffic equivalents `RATE_LIMIT_STAGING_IP_HOURLY` / `_IP_DAILY` / `_GLOBAL_DAILY` (optional — defaults 200 / 400 / 300), `KILL_SWITCH`, `RATE_LIMIT_SALT`, plus `GEMINI_API_KEY` (Gemini API, prepaid — an empty balance makes every AI call fail with "AI service unavailable") and optional model overrides `GEMINI_CHAT_MODEL`, `GEMINI_FEEDBACK_MODEL`, `GEMINI_GUARDRAIL_MODEL`. Set with `supabase secrets set`.
