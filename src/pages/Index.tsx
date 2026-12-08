@@ -16,6 +16,8 @@ const Index = () => {
   const [transcript, setTranscript] = useState<ApiMsg[]>([]);
   // Moves to practice, carried from a debrief into the next attempt of the same scenario.
   const [focus, setFocus] = useState<FocusItem[]>([]);
+  // Bumped each time a meeting starts, so the chat remounts for a new attempt — and only then.
+  const [attempt, setAttempt] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -55,7 +57,7 @@ const Index = () => {
         scenario={scenario}
         focus={focus}
         onBack={() => setStage("landing")}
-        onStart={() => { setTranscript([]); setStage("chat"); }}
+        onStart={() => { setTranscript([]); setAttempt((a) => a + 1); setStage("chat"); }}
       />
     );
   }
@@ -63,11 +65,12 @@ const Index = () => {
   if (stage === "chat") {
     return (
       <Chat
-        key={scenario.id + "-" + Date.now()}
+        key={`${scenario.id}-${attempt}`}
         scenario={scenario}
         focus={focus}
         onComplete={(msgs) => { setTranscript(msgs); setStage("feedback"); }}
         onExit={() => setStage("landing")}
+        onBack={() => setStage("brief")}
       />
     );
   }

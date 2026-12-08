@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { LogOut, RotateCcw, Target } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, LogOut, RotateCcw, Target } from "lucide-react";
 import { Scenario, Character } from "@/lib/scenarios";
 import { toast } from "sonner";
 import EvidenceCard from "@/components/EvidenceCard";
@@ -29,13 +30,16 @@ type GuardrailBanner = { kind: "off_topic"; strike: number } | null;
 type HardStop = { kind: "off_topic_limit" | "inappropriate" | "rate_limited" | "at_capacity" } | null;
 
 export default function Chat({
-  scenario, focus = [], onComplete, onExit,
+  scenario, focus = [], onComplete, onExit, onBack,
 }: {
   scenario: Scenario;
   /** Moves the user chose to practice this attempt; shown as a reminder in the header. */
   focus?: FocusItem[];
   onComplete: (apiMessages: ApiMsg[]) => void;
+  /** Leave to the scenario list without a debrief. */
   onExit: () => void;
+  /** Leave to this scenario's brief without a debrief (the browser's Back button). */
+  onBack: () => void;
 }) {
   const [apiMessages, setApiMessages] = useState<ApiMsg[]>([]);
   const [streaming, setStreaming] = useState(false);
@@ -53,6 +57,60 @@ export default function Chat({
 
   const userTurnCount = apiMessages.filter(m => m.role === "user").length;
   const turnDisplay = Math.min(MAX_TURNS, Math.max(1, userTurnCount + (streaming || apiMessages.length === 0 ? 0 : 1)));
+  const hasReplies = userTurnCount > 0;
+
+  // --- Leaving the meeting ---
+  // The meeting gets its own browser-history entry, so the browser's Back button returns to
+  // the brief instead of leaving the site. Once the PM has replied, leaving (by Back or the
+  // header link) asks first, because the conversation can't be recovered.
+  const navigate = useNavigate();
+  const location = useLocation();
+  const inMeeting = (location.state as { inMeeting?: boolean } | null)?.inMeeting === true;
+  const inMeetingRef = useRef(inMeeting);
+  inMeetingRef.current = inMeeting;
+  const pushedEntryRef = useRef(false);
+  const sawEntryRef = useRef(false);
+  const leavingRef = useRef(false);
+  const [leaveTo, setLeaveTo] = useState<null | "landing" | "brief">(null);
+
+  useEffect(() => {
+    if (inMeeting) { sawEntryRef.current = true; return; }
+    if (!sawEntryRef.current || leavingRef.current || completed) return;
+    // The browser's Back button moved off the meeting's entry.
+    if (!hasReplies) {
+      leavingRef.current = true;
+      onBack();
+      return;
+    }
+    navigate(location.pathname + location.search, { state: { inMeeting: true } });
+    setLeaveTo("brief");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inMeeting]);
+
+  useEffect(() => {
+    if (pushedEntryRef.current) return;
+    pushedEntryRef.current = true;
+    navigate(location.pathname + location.search, { state: { inMeeting: true } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Drop the meeting's history entry (if it's current) without triggering the Back prompt. */
+  function releaseHistoryEntry() {
+    leavingRef.current = true;
+    if (inMeetingRef.current) navigate(-1);
+  }
+
+  function leave(to: "landing" | "brief") {
+    setLeaveTo(null);
+    releaseHistoryEntry();
+    if (to === "brief") onBack();
+    else onExit();
+  }
+
+  function requestLeave() {
+    if (hasReplies && !completed) setLeaveTo("landing");
+    else leave("landing");
+  }
 
   const displayBlocks = useMemo(() => {
     const blocks: DisplayBlock[] = [
@@ -258,7 +316,10 @@ export default function Chat({
 
   function finish(history: ApiMsg[]) {
     setCompleted(true);
-    setTimeout(() => onComplete(history), 1500);
+    setTimeout(() => {
+      releaseHistoryEntry();
+      onComplete(history);
+    }, 1500);
   }
 
   function restart() {
@@ -298,9 +359,21 @@ export default function Chat({
   return (
     <div className="flex h-screen flex-col bg-background">
       <header className="z-10 flex shrink-0 items-center justify-between border-b border-white/5 bg-background/80 px-6 py-3 backdrop-blur">
-        <div className="min-w-0">
-          <div className="mono text-[10px] uppercase tracking-[0.2em] text-primary">{scenario.code}</div>
-          <div className="truncate text-sm font-medium">{scenario.title}</div>
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <button
+            onClick={requestLeave}
+            disabled={completed}
+            aria-label="Back to scenarios"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          >
+            <ArrowLeft size={16} />
+            <span className="hidden sm:inline">Scenarios</span>
+          </button>
+          <div className="h-8 w-px shrink-0 bg-white/10" aria-hidden />
+          <div className="min-w-0">
+            <div className="mono text-[10px] uppercase tracking-[0.2em] text-primary">{scenario.code}</div>
+            <div className="truncate text-sm font-medium">{scenario.title}</div>
+          </div>
         </div>
         <div className="flex items-center gap-4">
           <div className="mono hidden text-xs text-muted-foreground md:block">
@@ -438,10 +511,16 @@ export default function Chat({
       </div>
 
       {confirmEnd && (
-        <ConfirmDialog
+        <EndDialog
+          canDebrief={hasReplies}
           onCancel={() => setConfirmEnd(false)}
-          onConfirm={() => { setConfirmEnd(false); finish(apiMessages); }}
+          onDebrief={() => { setConfirmEnd(false); finish(apiMessages); }}
+          onLeave={() => { setConfirmEnd(false); leave("landing"); }}
         />
+      )}
+
+      {leaveTo && (
+        <LeaveDialog onStay={() => setLeaveTo(null)} onLeave={() => leave(leaveTo)} />
       )}
 
       {hardStop && (hardStop.kind === "off_topic_limit" || hardStop.kind === "inappropriate") && (
@@ -508,20 +587,58 @@ function TypingBubble({ character }: { character: Character }) {
   );
 }
 
-function ConfirmDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+function EndDialog({
+  canDebrief, onCancel, onDebrief, onLeave,
+}: {
+  canDebrief: boolean;
+  onCancel: () => void;
+  onDebrief: () => void;
+  onLeave: () => void;
+}) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
-      <div className="glass w-full max-w-md animate-slide-up rounded-2xl p-6">
-        <h3 className="text-lg font-semibold">End this scenario early?</h3>
+      <div role="dialog" aria-modal="true" aria-labelledby="end-title" className="glass w-full max-w-lg animate-slide-up rounded-2xl p-6">
+        <h3 id="end-title" className="text-lg font-semibold">End this scenario?</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          You'll still get feedback based on the conversation so far.
+          {canDebrief
+            ? "Get a debrief on the conversation so far, or leave without one."
+            : "You haven't replied yet, so there's nothing to debrief."}
         </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button onClick={onCancel} className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+          <button onClick={onCancel} className="whitespace-nowrap rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
             Keep going
           </button>
-          <button onClick={onConfirm} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            End scenario
+          <button
+            onClick={onLeave}
+            className="whitespace-nowrap rounded-md border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-foreground hover:bg-white/[0.08]"
+          >
+            Leave without debrief
+          </button>
+          {canDebrief && (
+            <button onClick={onDebrief} className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              End and get my debrief
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="leave-title" className="glass w-full max-w-md animate-slide-up rounded-2xl p-6">
+        <h3 id="leave-title" className="text-lg font-semibold">Leave this meeting?</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your conversation won't be saved and you won't get a debrief.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button onClick={onStay} className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
+            Stay
+          </button>
+          <button onClick={onLeave} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Leave
           </button>
         </div>
       </div>
