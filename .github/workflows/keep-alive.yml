@@ -1,0 +1,39 @@
+# Keep the Supabase project awake.
+#
+# Supabase's free plan pauses a project after about a week without database activity,
+# which takes the chat offline. Every three days this runs one small read-only query
+# against the production database so the project never looks inactive.
+# (The chat function's health check doesn't touch the database, so pinging it isn't enough.)
+#
+# Uses the same SUPABASE_ACCESS_TOKEN secret as the deploy job. If this starts failing,
+# the token has probably expired — renew it (see CLAUDE.md). Not needed on a paid plan.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *" # 06:17 UTC every third day of the month (gaps of 2–4 days)
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  ping-database:
+    name: Ping the database
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: wizucznvyljyywbjixui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Link project
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Run a read-only query
+        run: supabase db query --remote --read-only "select count(*) as requests_last_day from public.api_usage where created_at > now() - interval '1 day'"

@@ -12,6 +12,10 @@ function (`supabase/functions/chat/index.ts`) that calls the Google Gemini API d
   users — see SAFETY.md. Persona test rounds of ~10 conversations fit comfortably.
 - **Merging to `main` deploys everything**: Vercel builds the site; the `deploy-backend` job runs
   `supabase db push` and `supabase functions deploy chat` (needs repo secret `SUPABASE_ACCESS_TOKEN`).
+  That token is a scoped 90-day token ("github-actions"), due for renewal around 2027-02-28.
+- **Keep-alive:** the Supabase project is on the free plan, which pauses after ~7 days without
+  database activity. `.github/workflows/keep-alive.yml` runs a read-only query every third day
+  (same token). If it fails, renew the token; on a paid plan the workflow can be deleted.
 - The repo owner reviews and merges. Don't merge PRs or push to `main` directly.
 
 ## Before opening a PR
