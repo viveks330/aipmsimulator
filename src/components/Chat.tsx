@@ -46,7 +46,6 @@ export default function Chat({
   const [input, setInput] = useState("");
   const [streamingText, setStreamingText] = useState("");
   const [completed, setCompleted] = useState(false);
-  const [confirmEnd, setConfirmEnd] = useState(false);
   const [offTopicStrikes, setOffTopicStrikes] = useState(0);
   const [guardrailBanner, setGuardrailBanner] = useState<GuardrailBanner>(null);
   const [hardStop, setHardStop] = useState<HardStop>(null);
@@ -391,11 +390,13 @@ export default function Chat({
           )}
         </div>
         <button
-          onClick={() => setConfirmEnd(true)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-foreground/90 transition-colors hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-200"
+          onClick={() => finish(apiMessages)}
+          disabled={!hasReplies || streaming || completed}
+          title={hasReplies ? undefined : "Reply at least once to get a debrief"}
+          className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-foreground/90 transition-colors hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/20 disabled:hover:bg-white/[0.06] disabled:hover:text-foreground/90"
         >
           <LogOut size={14} />
-          End Scenario
+          End &amp; get debrief
         </button>
       </header>
 
@@ -510,15 +511,6 @@ export default function Chat({
         </div>
       </div>
 
-      {confirmEnd && (
-        <EndDialog
-          canDebrief={hasReplies}
-          onCancel={() => setConfirmEnd(false)}
-          onDebrief={() => { setConfirmEnd(false); finish(apiMessages); }}
-          onLeave={() => { setConfirmEnd(false); leave("landing"); }}
-        />
-      )}
-
       {leaveTo && (
         <LeaveDialog onStay={() => setLeaveTo(null)} onLeave={() => leave(leaveTo)} />
       )}
@@ -587,44 +579,6 @@ function TypingBubble({ character }: { character: Character }) {
   );
 }
 
-function EndDialog({
-  canDebrief, onCancel, onDebrief, onLeave,
-}: {
-  canDebrief: boolean;
-  onCancel: () => void;
-  onDebrief: () => void;
-  onLeave: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="end-title" className="glass w-full max-w-lg animate-slide-up rounded-2xl p-6">
-        <h3 id="end-title" className="text-lg font-semibold">End this scenario?</h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {canDebrief
-            ? "Get a debrief on the conversation so far, or leave without one."
-            : "You haven't replied yet, so there's nothing to debrief."}
-        </p>
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-          <button onClick={onCancel} className="whitespace-nowrap rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
-            Keep going
-          </button>
-          <button
-            onClick={onLeave}
-            className="whitespace-nowrap rounded-md border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-foreground hover:bg-white/[0.08]"
-          >
-            Leave without debrief
-          </button>
-          {canDebrief && (
-            <button onClick={onDebrief} className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              End and get my debrief
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
@@ -634,7 +588,10 @@ function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => v
           Your conversation won't be saved and you won't get a debrief.
         </p>
         <div className="mt-6 flex justify-end gap-3">
-          <button onClick={onStay} className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground">
+          <button
+            onClick={onStay}
+            className="rounded-md border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-foreground hover:bg-white/[0.08]"
+          >
             Stay
           </button>
           <button onClick={onLeave} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
